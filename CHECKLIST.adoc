@@ -1,4 +1,6 @@
 = Checklist
 
 - Basic tile rendering [x]
-- Test fart [ ]
+- Basic terrain generation
+- Basic player movement
+- Tile based lighting 

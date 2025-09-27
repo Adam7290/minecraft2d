@@ -11,7 +11,7 @@ SOURCES := main.c
 SOURCES := $(addprefix sources/,${SOURCES})
 COMPILED_SOURCES := ${SOURCES:.c=.o}
 
-ASSETS := dirt.png 
+ASSETS := stone.png dirt.png grass.png
 ASSETS := $(addprefix assets/,${ASSETS})
 COMPILED_ASSETS := $(addsuffix .asset,${ASSETS})
 
