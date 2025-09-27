@@ -1,0 +1,46 @@
+.PHONY: clean all
+.SUFFIXES: 
+
+CFLAGS := -g -Wall -std=c99 -pedantic -I./ `pkg-config --cflags sdl3 sdl3-image libADMutils`
+LDFLAGS := `pkg-config --libs sdl3 sdl3-image`
+
+PROJECT := minecraft2d
+BINARY := ${PROJECT}
+
+SOURCES := main.c
+SOURCES := $(addprefix sources/,${SOURCES})
+COMPILED_SOURCES := ${SOURCES:.c=.o}
+
+ASSETS := dirt.png 
+ASSETS := $(addprefix assets/,${ASSETS})
+COMPILED_ASSETS := $(addsuffix .asset,${ASSETS})
+
+all: ${BINARY} compile_commands.json
+run: ${BINARY}
+	@echo Running ${BINARY}...
+	@./${BINARY}
+
+define BUILDASSET
+@echo Building $@...
+cat $< | xxd -i > $@
+endef
+
+%.png.asset: %.png
+	${BUILDASSET}
+
+%.o: %.c
+	@echo Building $@...
+	${CC} -c ${CFLAGS} $< -o $@
+
+${BINARY}: ${COMPILED_ASSETS} ${COMPILED_SOURCES} 
+	@echo Linking ${BINARY}...
+	${CC} ${LDFLAGS} -o $@ ${COMPILED_SOURCES}
+
+compile_commands.json:
+	@echo Creating compile_commands.json...
+	compiledb -n make
+
+clean: 
+	rm -f ${BINARY} sources/*.o shaders/*.spv assets/*.asset compile_commands.json
+	rm -rf .cache 
+
