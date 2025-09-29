@@ -1,13 +1,19 @@
 .PHONY: clean all
 .SUFFIXES: 
 
-CFLAGS := -g -Wall -std=c99 -pedantic -I./ `pkg-config --cflags sdl3 sdl3-image libADMutils`
+CFLAGS := -g -Wall -std=c99 -I./ -I./sources `pkg-config --cflags sdl3 sdl3-image libADMutils`
 LDFLAGS := `pkg-config --libs sdl3 sdl3-image`
 
 PROJECT := minecraft2d
 BINARY := ${PROJECT}
 
-SOURCES := main.c
+SOURCES := \
+	main.c \
+	util/hashmap.c \
+	render/chunk_renderer.c \
+	world/chunk.c \
+	worldgen/basic.c
+
 SOURCES := $(addprefix sources/,${SOURCES})
 COMPILED_SOURCES := ${SOURCES:.c=.o}
 
@@ -41,6 +47,6 @@ compile_commands.json:
 	compiledb -n make
 
 clean: 
-	rm -f ${BINARY} sources/*.o shaders/*.spv assets/*.asset compile_commands.json
+	rm -f ${BINARY} ${COMPILED_SOURCES} ${COMPILED_ASSETS} compile_commands.json
 	rm -rf .cache 
 

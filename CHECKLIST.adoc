@@ -1,6 +1,7 @@
 = Checklist
 
 - Basic tile rendering [x]
-- Basic terrain generation
+- Setup project structure [x]
+- Basic terrain generation [x]
 - Basic player movement
 - Tile based lighting 

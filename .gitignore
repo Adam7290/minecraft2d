@@ -1,0 +1,6 @@
+**.o
+**.asset
+**.swp
+.cache/
+compile_commands.json
+minecraft2d
