@@ -108,7 +108,7 @@ int main(int argc, const char** argv) {
 			}
 		}
 
-		SDL_SetRenderDrawColor(game.renderer, 0, 0, 0, 255);
+		SDL_SetRenderDrawColor(game.renderer, 103, 225, 255, 255);
 		SDL_RenderClear(game.renderer);
 
 		world_t* world = game.world;
