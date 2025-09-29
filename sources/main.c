@@ -113,7 +113,7 @@ int main(int argc, const char** argv) {
 
 		world_t* world = game.world;
 		SDL_FPoint camera_point = tilepos_to_fpoint(player_pos);
-		for (hashmap_node_t* node = hashmap_node_begin(&world->chunks.header); node != NULL; node = hashmap_node_next(&world->chunks.header, node)) {
+		for (hashmap_node_t* node = hashmap_iter_begin(&world->chunks.header); node != NULL; node = hashmap_iter_next(&world->chunks.header, node)) {
 			chunk_t* chunk = (chunk_t*)node;
 			render_chunk(game.renderer, game.tile_textures, camera_point, chunk);
 		}

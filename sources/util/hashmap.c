@@ -130,7 +130,7 @@ void hashmap_destroy(hashmap_t* hashmap) {
 	}
 }
 
-hashmap_node_t* hashmap_node_begin(hashmap_t* hashmap) {
+hashmap_node_t* hashmap_iter_begin(hashmap_t* hashmap) {
 	_HASHMAP_PARANOIA(hashmap);
 
 	for (int i = 0; i < hashmap->bucket_count; i++) {
@@ -143,7 +143,7 @@ hashmap_node_t* hashmap_node_begin(hashmap_t* hashmap) {
 	return NULL;
 }
 
-hashmap_node_t* hashmap_node_next(hashmap_t* hashmap, hashmap_node_t* node) {
+hashmap_node_t* hashmap_iter_next(hashmap_t* hashmap, hashmap_node_t* node) {
 	_HASHMAP_PARANOIA(hashmap);
 
 	if (node == NULL || node->has_value == false) {
@@ -159,7 +159,7 @@ hashmap_node_t* hashmap_node_next(hashmap_t* hashmap, hashmap_node_t* node) {
 	if (index + 1 < hashmap->bucket_count) {
 		node = hashmap_get_bucket(hashmap, index + 1);
 		if (node->has_value == false) {
-			return hashmap_node_next(hashmap, node);
+			return hashmap_iter_next(hashmap, node);
 		}
 		return node;
 	}

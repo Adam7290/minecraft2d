@@ -35,7 +35,7 @@ void hashmap_destroy(hashmap_t* hashmap);
 
 // Returns iterator to first hash found in hashmap 
 // or NULL if no nodes in hashmap 
-hashmap_node_t* hashmap_node_begin(hashmap_t* hashmap);
+hashmap_node_t* hashmap_iter_begin(hashmap_t* hashmap);
 // Iterator to return next node in hashmap
 // Returns NULL if no next node
-hashmap_node_t* hashmap_node_next(hashmap_t* hashmap, hashmap_node_t* node);
+hashmap_node_t* hashmap_iter_next(hashmap_t* hashmap, hashmap_node_t* node);
