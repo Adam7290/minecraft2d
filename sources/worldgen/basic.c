@@ -1,15 +1,22 @@
 #include "worldgen.h"
 
+#include <stdlib.h>
+
+#define STB_PERLIN_IMPLEMENTATION
+#include "../external/stb_perlin.h"
+
 tileid_t worldgen_basic(tilepos_t pos) {
-	if (pos.y > 0) {
+	int terrain_level = stb_perlin_noise3(pos.x * 0.025f, 0, 0, 0, 0, 0) * 25;
+
+	if (pos.y > terrain_level) {
 		return TILEID_NONE;
 	}
 
-	if (pos.y == 0) {
+	if (pos.y == terrain_level) {
 		return TILEID_GRASS;
 	}
 
-	if (pos.y < 0 && pos.y >= -3) {
+	if (pos.y >= terrain_level - 3) {
 		return TILEID_DIRT;
 	}
 
