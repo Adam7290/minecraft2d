@@ -4,14 +4,17 @@
 #include "tile/tileid.h"
 #include "util/hashmap.h"
 #include "pos.h"
-
-#define CHUNK_SIZE 16
-#define CHUNK_SIZE_SQ CHUNK_SIZE * CHUNK_SIZE
+#include "constants.h"
 
 typedef struct chunk_t {
 	hashmap_node_t node_header;
 	chunkpos_t pos;
 	tileid_t tiles[CHUNK_SIZE_SQ];
+	uint8_t light_levels[CHUNK_SIZE_SQ];
+	struct {
+		bool dirty_lighting : 1;
+		bool semi_loaded : 1;
+	} flags;
 } chunk_t;
 
 typedef struct world_t {
@@ -20,5 +23,3 @@ typedef struct world_t {
 		chunk_t nodes[32];
 	} chunks;
 } world_t;
-
-hashmap_hash_t pos_to_hash(pos_t pos);

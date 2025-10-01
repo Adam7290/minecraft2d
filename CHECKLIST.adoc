@@ -3,5 +3,6 @@
 - Basic tile rendering [x]
 - Setup project structure [x]
 - Basic terrain generation [x]
+- Tile based lighting [x]
+- Seamless chunk generation 
 - Basic player movement
-- Tile based lighting 

@@ -10,9 +10,13 @@ BINARY := ${PROJECT}
 SOURCES := \
 	main.c \
 	util/hashmap.c \
+	util/gametime.c \
+	util/dynlimits.c \
 	render/chunk_renderer.c \
-	world/chunk.c \
-	worldgen/basic.c
+	world/world.c \
+	world/lighting.c \
+	worldgen/basic.c \
+	tile/settings.c
 
 SOURCES := $(addprefix sources/,${SOURCES})
 COMPILED_SOURCES := ${SOURCES:.c=.o}

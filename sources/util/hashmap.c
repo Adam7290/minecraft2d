@@ -17,7 +17,12 @@ hashmap_node_t* hashmap_get_bucket(hashmap_t* hashmap, size_t index) {
 }
 
 void hashmap_init(hashmap_t* hashmap, size_t bucket_size, size_t buckets_length, void* buckets) {
-	SDL_assert(buckets_length % bucket_size == 0);	
+	SDL_assert_always(hashmap != NULL);
+	SDL_assert_always(bucket_size > 0);
+	SDL_assert_always(buckets_length > 0);
+	SDL_assert_always(buckets != NULL);
+
+	SDL_assert_always(buckets_length % bucket_size == 0);	
 	const size_t bucket_count = buckets_length / bucket_size;
 
 	hashmap->bucket_size = bucket_size;
@@ -155,14 +160,13 @@ hashmap_node_t* hashmap_iter_next(hashmap_t* hashmap, hashmap_node_t* node) {
 		return node->next;
 	}
 
-	size_t index = node->hash % hashmap->bucket_count;	
-	if (index + 1 < hashmap->bucket_count) {
-		node = hashmap_get_bucket(hashmap, index + 1);
-		if (node->has_value == false) {
-			return hashmap_iter_next(hashmap, node);
+	// Iterate after bucket until we find one with a node in it
+	for (int i = node->hash % hashmap->bucket_count + 1; i < hashmap->bucket_count; i++){
+		node = hashmap_get_bucket(hashmap, i);
+		if (node->has_value == true) {
+			return node;
 		}
-		return node;
 	}
-	
+
 	return NULL;
 }

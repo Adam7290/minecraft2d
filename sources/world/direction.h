@@ -1,0 +1,40 @@
+#pragma once
+
+#include "pos.h"
+
+typedef enum direction_t {
+	DIRECTION_UP,
+	DIRECTION_RIGHT,
+	DIRECTION_DOWN,
+	DIRECTION_LEFT,
+	DIRECTION_COUNT,
+} direction_t;
+
+typedef enum diagonals_t {
+	DIAGONAL_UPLEFT,
+	DIAGONAL_UPRIGHT,
+	DIAGONAL_DOWNRIGHT,
+	DIAGONAL_DOWNLEFT,
+	DIAGONAL_COUNT,
+} diagonals_t;
+
+static const pos_t DIRECTIONS[DIRECTION_COUNT] = {
+	[DIRECTION_UP] =	{ 0, 1 },
+	[DIRECTION_RIGHT] = { 1, 0 },
+	[DIRECTION_DOWN] =  { 0,-1 },
+	[DIRECTION_LEFT] =  {-1, 0 },
+};
+
+static const direction_t DIRECTION_OPPOSITES[DIRECTION_COUNT] = {
+	[DIRECTION_UP] =    DIRECTION_DOWN,
+	[DIRECTION_DOWN] =  DIRECTION_UP,
+	[DIRECTION_LEFT] =  DIRECTION_RIGHT,
+	[DIRECTION_RIGHT] = DIRECTION_LEFT,
+};
+
+static const pos_t DIAGONALS[DIAGONAL_COUNT] = {
+	[DIAGONAL_UPLEFT] =    {-1, 1 },
+	[DIAGONAL_UPRIGHT] =   { 1, 1 },
+	[DIAGONAL_DOWNRIGHT] = { 1,-1 },
+	[DIAGONAL_DOWNLEFT] =  {-1,-1 },
+};
