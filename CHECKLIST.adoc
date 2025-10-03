@@ -4,5 +4,7 @@
 - Setup project structure [x]
 - Basic terrain generation [x]
 - Tile based lighting [x]
+- Camera viewport centred and scaled correctly
+- Fix Y coordinate flipped thing
 - Seamless chunk generation 
 - Basic player movement
