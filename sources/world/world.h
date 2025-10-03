@@ -13,7 +13,6 @@ typedef struct chunk_t {
 	uint8_t light_levels[CHUNK_SIZE_SQ];
 	struct {
 		bool dirty_lighting : 1;
-		bool semi_loaded : 1;
 	} flags;
 } chunk_t;
 
