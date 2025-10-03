@@ -13,6 +13,11 @@ _IMPL_OP_FUNC(pos, _sub, -);
 _IMPL_OP_FUNC(pos, _mul, *);
 _IMPL_OP_FUNC(pos, _div, /);
 
+_IMPL_OP_FUNC(tileposf, _add, +);
+_IMPL_OP_FUNC(tileposf, _sub, -);
+_IMPL_OP_FUNC(tileposf, _mul, *);
+_IMPL_OP_FUNC(tileposf, _div, /);
+
 bool pos_eq(pos_t p0, pos_t p1) {
 	return memcmp(&p0, &p1, sizeof(pos_t)) == 0;
 }
@@ -34,3 +39,4 @@ chunkpos_t tilepos_to_chunkpos(tilepos_t tilepos) {
 
 	return pos;
 }
+
