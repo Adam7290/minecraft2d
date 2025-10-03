@@ -6,9 +6,6 @@
 #include <SDL3/SDL_render.h>
 #include <SDL3/SDL_assert.h>
 
-#define TILE_SIZE_IN_POINTS 32 
-#define CHUNK_SIZE_IN_POINTS (TILE_SIZE_IN_POINTS * CHUNK_SIZE)
-
 SDL_FPoint tilepos_to_fpoint(tilepos_t pos) {
 	return (SDL_FPoint){
 		pos.x * TILE_SIZE_IN_POINTS,
@@ -28,11 +25,6 @@ tilepos_t chunkpos_to_tilepos(chunkpos_t pos) {
 }
 
 void render_chunk(SDL_Renderer* renderer, SDL_Texture* tile_textures[TILEID_COUNT], SDL_FPoint camera_pos, const chunk_t* chunk) {
-	// We do not load semi loaded chunks
-	if (chunk->flags.semi_loaded == true) {
-		return;
-	}
-
 	tilepos_t chunk_tilepos = chunkpos_to_tilepos(chunk->pos);
 	SDL_FPoint chunk_fpoint = tilepos_to_fpoint(chunk_tilepos);
 
