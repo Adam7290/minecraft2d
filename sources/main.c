@@ -129,12 +129,12 @@ int main(int argc, const char** argv) {
 
 				case SDLK_W:
 				case SDLK_UP:
-					player_pos.y -= 1;
+					player_pos.y += 1;
 					break;
 
 				case SDLK_S:
 				case SDLK_DOWN:
-					player_pos.y += 1;
+					player_pos.y -= 1;
 					break;
 				case SDLK_A:
 				case SDLK_LEFT:

@@ -6,7 +6,6 @@
 #include "../external/stb_perlin.h"
 
 tileid_t worldgen_basic(tilepos_t pos) {
-	pos.y = -pos.y;
 	int terrain_level = stb_perlin_noise3(pos.x * 0.025f, 0, 0, 0, 0, 0) * 25;
 
 	if (pos.y > terrain_level) {
