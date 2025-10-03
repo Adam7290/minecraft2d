@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <SDL3/SDL_rect.h>
 
 typedef struct pos_t {
 	int32_t x, y;
@@ -14,6 +15,8 @@ typedef struct tileposf_t {
 typedef pos_t chunkpos_t;
 typedef pos_t tilepos_t;
 typedef pos_t localtilepos_t;
+
+typedef SDL_FRect tilefrect_t;
 
 pos_t pos_add(pos_t p0, pos_t p1);
 pos_t pos_sub(pos_t p0, pos_t p1);
