@@ -15,6 +15,7 @@ SOURCES := \
 	render/chunk_renderer.c \
 	world/world.c \
 	world/lighting.c \
+	world/pos.c \
 	worldgen/basic.c \
 	tile/settings.c
 

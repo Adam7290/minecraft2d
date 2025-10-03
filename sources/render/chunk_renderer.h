@@ -1,5 +1,6 @@
 #pragma once
 
+#include <SDL3/SDL_rect.h>
 #include "tile/tileid.h"
 #include "world/pos.h"
 

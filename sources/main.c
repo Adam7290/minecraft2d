@@ -163,6 +163,7 @@ int main(int argc, const char** argv) {
 
 		SDL_SetRenderDrawColor(game.renderer, 103, 225, 255, 255);
 		SDL_SetRenderScale(game.renderer, 1, 1);
+		SDL_SetRenderLogicalPresentation(game.renderer, CHUNK_SIZE_IN_POINTS, CHUNK_SIZE_IN_POINTS, SDL_LOGICAL_PRESENTATION_OVERSCAN);
 		SDL_RenderClear(game.renderer);
 
 		world_t* world = game.world;
@@ -173,6 +174,7 @@ int main(int argc, const char** argv) {
 		}
 
 		SDL_SetRenderViewport(game.renderer, NULL);
+		SDL_SetRenderLogicalPresentation(game.renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
 		SDL_SetRenderDrawColor(game.renderer, 255, 255, 255, 255);
 		SDL_SetRenderScale(game.renderer, 2, 2);
 		SDL_RenderDebugTextFormat(game.renderer, 0, 0, 

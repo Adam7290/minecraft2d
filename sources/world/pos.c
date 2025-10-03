@@ -1,0 +1,36 @@
+#include "pos.h"
+#include "constants.h"
+
+#include <string.h>
+
+#define _IMPL_OP_FUNC(type, suffix, op) \
+	type##_t type##suffix(type##_t p0, type##_t p1) { \
+		return (type##_t){ p0.x op p1.x, p0.y op p1.y }; \
+	}
+
+_IMPL_OP_FUNC(pos, _add, +);
+_IMPL_OP_FUNC(pos, _sub, -);
+_IMPL_OP_FUNC(pos, _mul, *);
+_IMPL_OP_FUNC(pos, _div, /);
+
+bool pos_eq(pos_t p0, pos_t p1) {
+	return memcmp(&p0, &p1, sizeof(pos_t)) == 0;
+}
+
+uint64_t pos_to_hash(pos_t pos) {
+	// Reinterpret bytes of pos_t to hashmap_hash_t 
+	return *(uint64_t*)(&pos);
+}
+
+chunkpos_t tilepos_to_chunkpos(tilepos_t tilepos) {
+	chunkpos_t pos = {
+		(float)tilepos.x / CHUNK_SIZE,
+		(float)tilepos.y / CHUNK_SIZE,
+	};
+	
+	// Prevent negative tilepos from rounding incorrectly
+	if (tilepos.x < 0) { pos.x--; }
+	if (tilepos.y < 0) { pos.y--; }
+
+	return pos;
+}
