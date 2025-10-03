@@ -1,28 +1,13 @@
 #include "main.h"
 #include "chunk_renderer.h"
+#include "unit_conversion.h"
+#include "world/pos.h"
 #include "world/world.h"
 #include "world/constants.h"
 
 #include <SDL3/SDL_render.h>
 #include <SDL3/SDL_assert.h>
 
-SDL_FPoint tilepos_to_fpoint(tilepos_t pos) {
-	return (SDL_FPoint){
-		pos.x * TILE_SIZE_IN_POINTS,
-		pos.y * TILE_SIZE_IN_POINTS,
-	};
-}
-
-tilepos_t fpoint_to_tile_pos(SDL_FPoint point) {
-	return (pos_t){
-		(uint32_t)(point.x / TILE_SIZE_IN_POINTS),
-		(uint32_t)(point.y / TILE_SIZE_IN_POINTS),
-	};
-}
-
-tilepos_t chunkpos_to_tilepos(chunkpos_t pos) {
-	return pos_mul(pos, (pos_t){ CHUNK_SIZE, CHUNK_SIZE });
-}
 
 void render_chunk(SDL_Renderer* renderer, SDL_Texture* tile_textures[TILEID_COUNT], SDL_FPoint camera_pos, const chunk_t* chunk) {
 	tilepos_t chunk_tilepos = chunkpos_to_tilepos(chunk->pos);

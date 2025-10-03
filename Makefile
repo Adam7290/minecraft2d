@@ -12,6 +12,7 @@ SOURCES := \
 	util/hashmap.c \
 	util/gametime.c \
 	util/dynlimits.c \
+	render/unit_conversion.c \
 	render/chunk_renderer.c \
 	world/world.c \
 	world/lighting.c \

@@ -17,6 +17,7 @@
 #include "world/lighting.h"
 #include "world/pos.h"
 #include "world/direction.h"
+#include "render/unit_conversion.h"
 #include "render/chunk_renderer.h"
 #include "worldgen/worldgen.h"
 
