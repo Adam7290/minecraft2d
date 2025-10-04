@@ -16,9 +16,7 @@
 #include "world/world.h"
 #include "world/lighting.h"
 #include "world/pos.h"
-#include "world/direction.h"
 #include "render/chunk_renderer.h"
-#include "worldgen/worldgen.h"
 
 const uint8_t ASSET_STONE[] = {
 #include "assets/stone.png.asset"
@@ -39,55 +37,22 @@ SDL_Texture* util_texture_load_mem(SDL_Renderer* renderer, size_t length, const 
 	return tex;
 }
 
-chunk_t* chunkloader_load(world_t* world, chunkpos_t chunkpos) {
-	hashmap_hash_t chunkpos_hash = pos_to_hash(chunkpos);
+void chunkloader_update(world_t* world, chunkpos_t player_chunkpos, int load_dist) {
+	// Load chunks
+	for (int relx = -load_dist; relx <= load_dist; relx++) {
+	for (int rely = -load_dist; rely <= load_dist; rely++) {
+		chunkpos_t relchunk = pos_add(player_chunkpos, (chunkpos_t){ relx, rely });
+		world_load_chunk(world, relchunk);
+	}}
 
-	{ // Check if chunk is already loaded and if so return
-		chunk_t* loaded_chunk = (chunk_t*)hashmap_get(&world->chunks.header, chunkpos_hash);
-		if (loaded_chunk != NULL) {
-			// Already loaded
-			return loaded_chunk;
+	// Unload chunks
+	for (hashmap_node_t* node = hashmap_iter_begin(&world->chunks.header); node != NULL; node = hashmap_iter_next(&world->chunks.header, node)) {
+		chunk_t* chunk = (chunk_t*)node;
+		chunkpos_t rel = pos_sub(chunk->pos, player_chunkpos);
+		if (SDL_abs(rel.x) > load_dist || SDL_abs(rel.y) > load_dist) {
+			world_unload_chunk(world, chunk);
 		}
 	}
-
-	chunk_t* chunk = (chunk_t*)hashmap_insert(&world->chunks.header, chunkpos_hash); 
-	chunk->pos = chunkpos;
-	chunk->flags.dirty_lighting = true;
-	SDL_assert_always(chunk != NULL);
-
-	tilepos_t chunk_tilepos = chunkpos_to_tilepos(chunkpos);
-
-	for (int x = 0; x < CHUNK_SIZE; x++) {
-	for (int y = 0; y < CHUNK_SIZE; y++) {
-		tilepos_t tilepos = pos_add(chunk_tilepos, (localtilepos_t){ x, y });
-		int i = x + y * CHUNK_SIZE;
-		chunk->tiles[i] = worldgen_basic(tilepos);
-		chunk->light_levels[i] = 0;
-	}}
-
-	chunk_t* neighbours[DIRECTION_COUNT];
-	for (direction_t dir = 0; dir < DIRECTION_COUNT; dir++) {
-		neighbours[dir] = (chunk_t*)hashmap_get(&world->chunks.header, pos_to_hash(pos_add(chunk->pos, DIRECTIONS[dir])));
-	}
-	lighting_calculate(world, chunk, neighbours);
-
-	return chunk;
-}
-
-void chunkloader_update(world_t* world, chunkpos_t player_chunkpos) {
-	static chunkpos_t last_chunkpos = {INT32_MAX, INT32_MAX};
-	if (pos_eq(player_chunkpos, last_chunkpos) == true) {
-		goto end;
-	}
-
-	for (int relx = -1; relx <= 1; relx++) {
-	for (int rely = -1; rely <= 1; rely++) {
-		chunkpos_t relchunk = pos_add(player_chunkpos, (chunkpos_t){ relx, rely });
-		chunkloader_load(world, relchunk);
-	}}
-
-end:
-	last_chunkpos = player_chunkpos;
 }
 
 int main(int argc, const char** argv) {
@@ -166,7 +131,7 @@ int main(int argc, const char** argv) {
 
 		chunkpos_t player_chunkpos = tilepos_to_chunkpos(tileposf_to_tilepos(view.pos));
 		gametime_update(&game.time);	
-		chunkloader_update(game.world, player_chunkpos);
+		chunkloader_update(game.world, player_chunkpos, 2);
 		lighting_calculate_dirty(game.world);
 
 		SDL_SetRenderDrawColor(game.renderer, 103, 225, 255, 255);

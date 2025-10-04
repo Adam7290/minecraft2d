@@ -22,3 +22,6 @@ typedef struct world_t {
 		chunk_t nodes[32];
 	} chunks;
 } world_t;
+
+chunk_t* world_load_chunk(world_t* world, chunkpos_t chunkpos);
+void world_unload_chunk(world_t* world, chunk_t* chunk);
