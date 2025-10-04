@@ -7,8 +7,7 @@
 #include <SDL3/SDL_render.h>
 #include <SDL3/SDL_assert.h>
 
-
-void render_chunk(SDL_Renderer* renderer, SDL_Texture* tile_textures[TILEID_COUNT], tileposf_t camera_pos, const chunk_t* chunk) {
+void render_chunk(SDL_Renderer* renderer, SDL_Texture* tile_textures[TILEID_COUNT], const view_t* view, const chunk_t* chunk) {
 	tilepos_t chunk_tilepos = chunkpos_to_tilepos(chunk->pos);
 
 	for (int x = 0; x < CHUNK_SIZE; x++) {
@@ -27,15 +26,18 @@ void render_chunk(SDL_Renderer* renderer, SDL_Texture* tile_textures[TILEID_COUN
 		SDL_SetTextureColorModFloat(texture, light_level, light_level, light_level);
 		
 		tilepos_t pos = pos_add(chunk_tilepos, (localtilepos_t){ x, y });
+		SDL_FPoint transformed = view_transform(renderer, view, tilepos_to_tileposf(pos));
 		SDL_RenderTexture(renderer, texture, NULL, &(SDL_FRect){
-			pos.x - camera_pos.x, pos.y - camera_pos.y,
+			transformed.x, transformed.y,
 			1, -1	
 		});
 	}}
 
+	/*
 	SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
 	SDL_RenderRect(renderer, &(SDL_FRect){ 
 		chunk_tilepos.x - camera_pos.x, chunk_tilepos.y - camera_pos.y,
 		CHUNK_SIZE, CHUNK_SIZE	
 	});
+	*/
 }

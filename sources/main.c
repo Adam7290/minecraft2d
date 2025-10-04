@@ -110,7 +110,7 @@ int main(int argc, const char** argv) {
 
 	hashmap_init(&game.world->chunks.header, sizeof(chunk_t), sizeof(game.world->chunks.nodes), game.world->chunks.nodes);
 
-	tileposf_t player_pos = {0};
+	view_t view = { (tileposf_t){ 0, 0 }, (tileposf_t){ 0.5, 0.5 }, 1.f };
 
 	bool should_close = false;
 	SDL_Event e;
@@ -128,21 +128,29 @@ int main(int argc, const char** argv) {
 
 				case SDLK_W:
 				case SDLK_UP:
-					player_pos.y += 1;
+					view.pos.y += 1;
 					break;
 
 				case SDLK_S:
 				case SDLK_DOWN:
-					player_pos.y -= 1;
+					view.pos.y -= 1;
 					break;
 				case SDLK_A:
 				case SDLK_LEFT:
-					player_pos.x -= 1;
+					view.pos.x -= 1;
 					break;
 
 				case SDLK_D:
 				case SDLK_RIGHT:
-					player_pos.x += 1;
+					view.pos.x += 1;
+					break;
+
+				case SDLK_EQUALS: // Unshifted plus
+					view.zoom = SDL_max(0, view.zoom - 0.1f);
+					break;
+
+				case SDLK_MINUS:
+					view.zoom += 0.1f;
 					break;
 
 				case SDLK_G:
@@ -156,20 +164,20 @@ int main(int argc, const char** argv) {
 			}
 		}
 
-		chunkpos_t player_chunkpos = tilepos_to_chunkpos(tileposf_to_tilepos(player_pos));
+		chunkpos_t player_chunkpos = tilepos_to_chunkpos(tileposf_to_tilepos(view.pos));
 		gametime_update(&game.time);	
 		chunkloader_update(game.world, player_chunkpos);
 		lighting_calculate_dirty(game.world);
 
 		SDL_SetRenderDrawColor(game.renderer, 103, 225, 255, 255);
-		SDL_SetRenderScale(game.renderer, 1, -1);
+		SDL_SetRenderScale(game.renderer, view.zoom, -view.zoom);
 		SDL_SetRenderLogicalPresentation(game.renderer, CHUNK_SIZE, CHUNK_SIZE, SDL_LOGICAL_PRESENTATION_OVERSCAN);
 		SDL_RenderClear(game.renderer);
 
 		world_t* world = game.world;
 		for (hashmap_node_t* node = hashmap_iter_begin(&world->chunks.header); node != NULL; node = hashmap_iter_next(&world->chunks.header, node)) {
 			chunk_t* chunk = (chunk_t*)node;
-			render_chunk(game.renderer, game.tile_textures, player_pos, chunk);
+			render_chunk(game.renderer, game.tile_textures, &view, chunk);
 		}
 
 		SDL_SetRenderViewport(game.renderer, NULL);
@@ -184,7 +192,7 @@ int main(int argc, const char** argv) {
 			,
 			(int)(1.0 / game.time.delta),
 			game.time.delta,
-			(int)player_pos.x, (int)player_pos.y,
+			(int)view.pos.x, (int)view.pos.y,
 			player_chunkpos.x, player_chunkpos.y
 		);
 

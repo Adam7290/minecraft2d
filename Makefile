@@ -13,6 +13,7 @@ SOURCES := \
 	util/gametime.c \
 	util/dynlimits.c \
 	render/chunk_renderer.c \
+	render/view.c \
 	world/world.c \
 	world/lighting.c \
 	world/pos.c \
