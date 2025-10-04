@@ -30,6 +30,10 @@ const uint8_t ASSET_GRASS[] = {
 #include "assets/grass.png.asset"
 };
 
+const uint8_t ASSET_GLOWSTONE[] = {
+#include "assets/glowstone.png.asset"
+};
+
 SDL_Texture* util_texture_load_mem(SDL_Renderer* renderer, size_t length, const void* ptr) {
 	SDL_IOStream* stream = SDL_IOFromConstMem(ptr, length);
 	SDL_Texture* tex = IMG_LoadTexture_IO(renderer, stream, true);
@@ -68,6 +72,7 @@ int main(int argc, const char** argv) {
 		_[TILEID_STONE] = util_texture_load_mem(game.renderer, sizeof(ASSET_STONE), ASSET_STONE);
 		_[TILEID_DIRT] = util_texture_load_mem(game.renderer, sizeof(ASSET_DIRT), ASSET_DIRT);
 		_[TILEID_GRASS] = util_texture_load_mem(game.renderer, sizeof(ASSET_GRASS), ASSET_GRASS);
+		_[TILEID_GLOWSTONE] = util_texture_load_mem(game.renderer, sizeof(ASSET_GLOWSTONE), ASSET_GLOWSTONE);
 	}
 
 	game.world = malloc(sizeof(world_t));

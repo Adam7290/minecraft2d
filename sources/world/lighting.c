@@ -2,6 +2,7 @@
 #include "world/world.h"
 #include "world/constants.h"
 #include "world/pos.h"
+#include "tile/settings.h"
 
 #include <SDL3/SDL_assert.h>
 #include <SDL3/SDL_stdinc.h>
@@ -59,8 +60,8 @@ void lighting_calculate(world_t* world, chunk_t* chunk, chunk_t* neighbours[DIRE
 	for (int x = 0; x < CHUNK_SIZE; x++) {
 	for (int y = 0; y < CHUNK_SIZE; y++) {
 		int i = x + y * CHUNK_SIZE;
-		uint8_t level = chunk->light_levels[i];
 		tileid_t tileid = chunk->tiles[i];
+		uint8_t level = TILE_LIGHTLEVELS[tileid];
 
 		// Max lighting from sky
 		if (tileid == TILEID_NONE) {
