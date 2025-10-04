@@ -19,30 +19,32 @@ static void _lighting_floodfill(world_t* world, chunk_t* chunk, chunk_t* neighbo
 
 	uint8_t prev_level = chunk->light_levels[pos.x + pos.y * CHUNK_SIZE];
 	if (level > prev_level) {
+		uint8_t next = SDL_max(0, level - 1);
+
 		chunk->light_levels[pos.x + pos.y * CHUNK_SIZE] = level;
 		if (pos.x > 0) {
-			_lighting_floodfill(world, chunk, neighbours, (localtilepos_t){ pos.x-1, pos.y }, level - 1);
+			_lighting_floodfill(world, chunk, neighbours, (localtilepos_t){ pos.x-1, pos.y }, next);
 		} else {
 			if (neighbours[DIRECTION_LEFT] != NULL) {
 				neighbours[DIRECTION_LEFT]->flags.dirty_lighting = true;
 			}
 		}
 		if (pos.x < CHUNK_SIZE-1) {
-			_lighting_floodfill(world, chunk, neighbours, (localtilepos_t){ pos.x+1, pos.y }, level - 1);
+			_lighting_floodfill(world, chunk, neighbours, (localtilepos_t){ pos.x+1, pos.y }, next);
 		} else {
 			if (neighbours[DIRECTION_RIGHT] != NULL) {
 				neighbours[DIRECTION_RIGHT]->flags.dirty_lighting = true;
 			}
 		}
 		if (pos.y > 0) {
-			_lighting_floodfill(world, chunk, neighbours, (localtilepos_t){ pos.x, pos.y-1 }, level - 1);
+			_lighting_floodfill(world, chunk, neighbours, (localtilepos_t){ pos.x, pos.y-1 }, next);
 		} else {
 			if (neighbours[DIRECTION_DOWN] != NULL) {
 				neighbours[DIRECTION_DOWN]->flags.dirty_lighting = true;
 			}
 		}
 		if (pos.y < CHUNK_SIZE-1) {
-			_lighting_floodfill(world, chunk, neighbours, (localtilepos_t){ pos.x, pos.y+1 }, level - 1);
+			_lighting_floodfill(world, chunk, neighbours, (localtilepos_t){ pos.x, pos.y+1 }, next);
 		} else {
 			if (neighbours[DIRECTION_UP] != NULL) {
 				neighbours[DIRECTION_UP]->flags.dirty_lighting = true;
