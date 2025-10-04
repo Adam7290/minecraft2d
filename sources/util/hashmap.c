@@ -1,4 +1,5 @@
 #include "hashmap.h"
+#include <SDL3/SDL_stdinc.h>
 #include <stdlib.h>
 #include <SDL3/SDL_assert.h>
 
@@ -98,6 +99,17 @@ bool hashmap_remove(hashmap_t* hashmap, hashmap_hash_t hash) {
 	hashmap_node_t* node = hashmap_get_bucket(hashmap, hash % hashmap->bucket_count);
 	if (node->has_value == false) {
 		return false;
+	}
+
+	// The bucket node is the correct hash
+	if (node->hash == hash) {
+		// If node has a next node then we copy the next node into the bucket node
+		if (node->next != NULL) {
+			memcpy(node, node->next, hashmap->bucket_size);
+		} else {
+			node->has_value = false;
+		}
+		return true;
 	}
 
 	hashmap_node_t* prev = NULL;
