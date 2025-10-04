@@ -17,7 +17,6 @@
 #include "world/lighting.h"
 #include "world/pos.h"
 #include "world/direction.h"
-#include "render/unit_conversion.h"
 #include "render/chunk_renderer.h"
 #include "worldgen/worldgen.h"
 
@@ -111,7 +110,7 @@ int main(int argc, const char** argv) {
 
 	hashmap_init(&game.world->chunks.header, sizeof(chunk_t), sizeof(game.world->chunks.nodes), game.world->chunks.nodes);
 
-	tilepos_t player_pos = {0};
+	tileposf_t player_pos = {0};
 
 	bool should_close = false;
 	SDL_Event e;
@@ -157,21 +156,20 @@ int main(int argc, const char** argv) {
 			}
 		}
 
-		chunkpos_t player_chunkpos = tilepos_to_chunkpos(player_pos);
+		chunkpos_t player_chunkpos = tilepos_to_chunkpos(tileposf_to_tilepos(player_pos));
 		gametime_update(&game.time);	
 		chunkloader_update(game.world, player_chunkpos);
 		lighting_calculate_dirty(game.world);
 
 		SDL_SetRenderDrawColor(game.renderer, 103, 225, 255, 255);
-		SDL_SetRenderScale(game.renderer, 1, 1);
-		SDL_SetRenderLogicalPresentation(game.renderer, CHUNK_SIZE_IN_POINTS, CHUNK_SIZE_IN_POINTS, SDL_LOGICAL_PRESENTATION_OVERSCAN);
+		SDL_SetRenderScale(game.renderer, 1, -1);
+		SDL_SetRenderLogicalPresentation(game.renderer, CHUNK_SIZE, CHUNK_SIZE, SDL_LOGICAL_PRESENTATION_OVERSCAN);
 		SDL_RenderClear(game.renderer);
 
 		world_t* world = game.world;
-		SDL_FPoint camera_point = tilepos_to_fpoint(player_pos);
 		for (hashmap_node_t* node = hashmap_iter_begin(&world->chunks.header); node != NULL; node = hashmap_iter_next(&world->chunks.header, node)) {
 			chunk_t* chunk = (chunk_t*)node;
-			render_chunk(game.renderer, game.tile_textures, camera_point, chunk);
+			render_chunk(game.renderer, game.tile_textures, player_pos, chunk);
 		}
 
 		SDL_SetRenderViewport(game.renderer, NULL);
@@ -186,7 +184,7 @@ int main(int argc, const char** argv) {
 			,
 			(int)(1.0 / game.time.delta),
 			game.time.delta,
-			player_pos.x, player_pos.y,
+			(int)player_pos.x, (int)player_pos.y,
 			player_chunkpos.x, player_chunkpos.y
 		);
 

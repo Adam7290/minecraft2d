@@ -27,6 +27,14 @@ uint64_t pos_to_hash(pos_t pos) {
 	return *(uint64_t*)(&pos);
 }
 
+tilepos_t tileposf_to_tilepos(tileposf_t tileposf) {
+	return (tilepos_t){ tileposf.x, tileposf.y };
+}
+
+tileposf_t tilepos_to_tileposf(tilepos_t tilepos) {
+	return (tileposf_t){ (float)tilepos.x, (float)tilepos.y };
+}
+
 chunkpos_t tilepos_to_chunkpos(tilepos_t tilepos) {
 	chunkpos_t pos = {
 		(float)tilepos.x / CHUNK_SIZE,
