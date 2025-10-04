@@ -9,6 +9,7 @@ BINARY := ${PROJECT}
 
 SOURCES := \
 	main.c \
+	util/hash.c \
 	util/hashmap.c \
 	util/gametime.c \
 	util/dynlimits.c \
@@ -23,7 +24,7 @@ SOURCES := \
 SOURCES := $(addprefix sources/,${SOURCES})
 COMPILED_SOURCES := ${SOURCES:.c=.o}
 
-ASSETS := stone.png dirt.png grass.png
+ASSETS := stone.png dirt.png grass.png glowstone.png
 ASSETS := $(addprefix assets/,${ASSETS})
 COMPILED_ASSETS := $(addsuffix .asset,${ASSETS})
 
