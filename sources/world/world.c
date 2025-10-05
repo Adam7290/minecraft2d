@@ -27,7 +27,10 @@ chunk_t* world_load_chunk(world_t* world, chunkpos_t chunkpos) {
 	for (int y = 0; y < CHUNK_SIZE; y++) {
 		tilepos_t tilepos = pos_add(chunk_tilepos, (localtilepos_t){ x, y });
 		int i = x + y * CHUNK_SIZE;
-		chunk->tiles[i] = worldgen_basic(tilepos);
+		worldgen_result_t gen = worldgen_basic(tilepos);
+
+		chunk->fg_tiles[i] = gen.fg;
+		chunk->bg_tiles[i] = gen.bg;
 		chunk->light_levels[i] = 0;
 	}}
 

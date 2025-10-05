@@ -19,7 +19,12 @@ static void _lighting_floodfill(world_t* world, chunk_t* chunk, chunk_t* neighbo
 
 	uint8_t prev_level = chunk->light_levels[pos.x + pos.y * CHUNK_SIZE];
 	if (level > prev_level) {
-		uint8_t next = SDL_max(0, level - 1);
+		uint8_t next;
+		if (chunk->fg_tiles[pos.x + pos.y * CHUNK_SIZE] == TILEID_NONE) {
+			next = SDL_max(0, level - LIGHTING_DAMP_NOFG);
+		} else {
+			next = SDL_max(0, level - LIGHTING_DAMP_FG);
+		}
 
 		chunk->light_levels[pos.x + pos.y * CHUNK_SIZE] = level;
 		if (pos.x > 0) {
@@ -62,12 +67,18 @@ void lighting_calculate(world_t* world, chunk_t* chunk, chunk_t* neighbours[DIRE
 	for (int x = 0; x < CHUNK_SIZE; x++) {
 	for (int y = 0; y < CHUNK_SIZE; y++) {
 		int i = x + y * CHUNK_SIZE;
-		tileid_t tileid = chunk->tiles[i];
-		uint8_t level = TILE_LIGHTLEVELS[tileid];
+		tileid_t fg_tileid = chunk->fg_tiles[i];
+		tileid_t bg_tileid = chunk->bg_tiles[i];
 
-		// Max lighting from sky
-		if (tileid == TILEID_NONE) {
+		uint8_t level = 0;
+		if (fg_tileid == TILEID_NONE && bg_tileid == TILEID_NONE) {
 			level = LIGHTING_MAX_LEVEL;
+		} else {
+			if (fg_tileid != TILEID_NONE) {
+				level = TILE_LIGHTLEVELS[fg_tileid];
+			} else if (bg_tileid != TILEID_NONE) {
+				level = TILE_LIGHTLEVELS[bg_tileid];
+			}
 		}
 
 		if (level > 0) {

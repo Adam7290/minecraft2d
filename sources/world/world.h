@@ -9,7 +9,8 @@
 typedef struct chunk_t {
 	hashmap_node_t node_header;
 	chunkpos_t pos;
-	tileid_t tiles[CHUNK_SIZE_SQ];
+	tileid_t fg_tiles[CHUNK_SIZE_SQ];
+	tileid_t bg_tiles[CHUNK_SIZE_SQ];
 	uint8_t light_levels[CHUNK_SIZE_SQ];
 	struct {
 		bool dirty_lighting : 1;
