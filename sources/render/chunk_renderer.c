@@ -40,7 +40,9 @@ void render_chunk(SDL_Renderer* renderer, SDL_Texture* tile_textures[TILEID_COUN
 		float light_level = (float)chunk->light_levels[index] / LIGHTING_MAX_LEVEL;
 		tilepos_t pos = pos_add(chunk_tilepos, (localtilepos_t){ x, y });
 
-		render_tile(renderer, tile_textures, view, pos, bg_tile, light_level, true);
+		if (fg_tile == TILEID_NONE) {
+			render_tile(renderer, tile_textures, view, pos, bg_tile, light_level, true);
+		}
 		render_tile(renderer, tile_textures, view, pos, fg_tile, light_level, false);
 	}}
 
