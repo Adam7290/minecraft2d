@@ -20,6 +20,7 @@
 #include "util/spritebatch.h"
 #include "util/gametime.h"
 #include "world/lighting.h"
+#include "world/pos.h"
 #include "world/world.h"
 
 const uint8_t ASSET_TEXTURE_TILES[] = {
@@ -88,6 +89,8 @@ int main() {
 	game.world = malloc(sizeof(world_t)); memset(game.world, 0, sizeof(world_t));
 	hashmap_init(&game.world->chunks.header, sizeof(chunk_t), sizeof(game.world->chunks.nodes), game.world->chunks.nodes);
 
+	tileposf_t player_pos = { 0, 0 };
+
 	bool should_close = false;
 	while (should_close == false) {
 		// POLL SDL EVENTS //
@@ -102,13 +105,33 @@ int main() {
 				case SDLK_Q:
 					SDL_PushEvent(&(SDL_Event){.type = SDL_EVENT_QUIT });
 					break;
+
+				case SDLK_UP:
+				case SDLK_W:
+					player_pos.y += 1;
+					break;
+
+				case SDLK_DOWN:
+				case SDLK_S:
+					player_pos.y -= 1;
+					break;
+
+				case SDLK_LEFT:
+				case SDLK_A:
+					player_pos.x -= 1;
+					break;
+
+				case SDLK_RIGHT:
+				case SDLK_D:
+					player_pos.x += 1;
+					break;
 				}
 			}
 		}}
 
 		// UPDATING //
 		gametime_update(&game.time);
-		chunkloader_update(game.world, (chunkpos_t){ 0, 0 }, 2);
+		chunkloader_update(game.world, tilepos_to_chunkpos((tilepos_t){ player_pos.x, player_pos.y }), 2);
 		lighting_calculate_dirty(game.world);
 
 		// RENDERING //
@@ -116,13 +139,15 @@ int main() {
 		glClear(GL_COLOR_BUFFER_BIT);
 
 		mat_t proj = MAT_IDENTITY; {
+			int scale = CHUNK_SIZE;
 			int w, h;
 			SDL_GetWindowSizeInPixels(game.window, &w, &h);
-			mat_ortho(&proj, -w/2.0, w/2.0, -h/2.0, h/2.0, 0, 1);
+			float ratio = h / (float)w;
+			mat_ortho(&proj, -scale/2.0, scale/2.0, -scale/2.0 * ratio, scale/2.0 * ratio, 0, 1);
 			glViewport(0, 0, w, h);
 		}
 		mat_t view = MAT_IDENTITY; {
-			mat_scale(&view, 16, 16);
+			mat_trans(&view, -player_pos.x, -player_pos.y);
 		}
 		mat_t mat; {
 			mat = view;
