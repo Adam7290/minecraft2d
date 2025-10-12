@@ -115,11 +115,18 @@ int main() {
 		glClearColor(135 / 255.0, 206 / 255.0, 235 / 255.0, 1);
 		glClear(GL_COLOR_BUFFER_BIT);
 
-		mat_t proj; {
+		mat_t proj = MAT_IDENTITY; {
 			int w, h;
 			SDL_GetWindowSizeInPixels(game.window, &w, &h);
-			mat_ortho(&proj, 0, w, 0, h, 0, 1);
+			mat_ortho(&proj, -w/2.0, w/2.0, -h/2.0, h/2.0, 0, 1);
 			glViewport(0, 0, w, h);
+		}
+		mat_t view = MAT_IDENTITY; {
+			mat_scale(&view, 16, 16);
+		}
+		mat_t mat; {
+			mat = view;
+			mat_mul(&mat, &proj);
 		}
 
 		spritebatch_t* sb = &game.spritebatch;
@@ -127,7 +134,7 @@ int main() {
 
 		for (hashmap_node_t* node = hashmap_iter_begin(&world->chunks.header); node != NULL; node = hashmap_iter_next(&world->chunks.header, node)) {
 			chunk_t* chunk = (chunk_t*)node;
-			render_chunk(chunk, sb, game.tiles_texture, &proj);
+			render_chunk(chunk, sb, game.tiles_texture, &mat);
 		}
 
 		SDL_GL_SwapWindow(game.window);

@@ -19,8 +19,8 @@ static void render_tile(tileid_t tile, spritebatch_t* sb, tilepos_t pos, float l
 	}
 	
 	spritebatch_add(sb, &(sprite_t){
-		.pos = &(SDL_FPoint){ pos.x * 16, pos.y * 16 },
-		.size = &(SDL_FPoint){ 16, 16 },
+		.pos = &(SDL_FPoint){ pos.x, pos.y },
+		.size = &(SDL_FPoint){ 1, 1 },
 		.src = &tile_uv,
 		.color = &(SDL_FColor){ light_level, light_level, light_level, 1 },
 	});

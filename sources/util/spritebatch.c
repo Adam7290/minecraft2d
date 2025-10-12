@@ -141,10 +141,10 @@ void spritebatch_add(spritebatch_t* sb, const sprite_t* sprite) {
 
 	if (sprite->src != NULL) {
 		item->src = (SDL_FRect){
-			(float)sprite->src->x /	sb->passed_texture_size.w,
-			(float)sprite->src->y /	sb->passed_texture_size.h,
-			(float)sprite->src->w /	sb->passed_texture_size.w,
-			(float)sprite->src->h /	sb->passed_texture_size.h,
+			(float)sprite->src->x /	sb->passed_texture_size.w + (0.001 * 1),
+			(float)sprite->src->y /	sb->passed_texture_size.h + (0.001 * 1),
+			(float)sprite->src->w /	sb->passed_texture_size.w - (0.001 * 2),
+			(float)sprite->src->h /	sb->passed_texture_size.h - (0.001 * 2),
 		};
 	} else {
 		item->src = (SDL_FRect){
