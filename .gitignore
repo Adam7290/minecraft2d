@@ -1,5 +1,5 @@
 **.o
-**.asset
+**.inc
 **.swp
 .cache/
 compile_commands.json

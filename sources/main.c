@@ -1,44 +1,33 @@
-#include <SDL3/SDL_rect.h>
-#include <SDL3/SDL_video.h>
+#include <SDL3/SDL_log.h>
+#include <SDL3/SDL_surface.h>
+#include <stddef.h>
 #include <stdlib.h>
+
+#include <GL/glew.h>
+
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_assert.h>
-#include <SDL3/SDL_gpu.h>
-#include <SDL3/SDL_render.h>
+#include <SDL3/SDL_video.h>
+#include <SDL3/SDL_opengl.h>
+#include <SDL3/SDL_rect.h>
+#include <SDL3/SDL_pixels.h>
+#include <SDL3/SDL_iostream.h>
 #include <SDL3_image/SDL_image.h>
-#include <stdio.h>
 
-#include "main.h"
-#include "tile/tileid.h"
-#include "util/hashmap.h"
-#include "util/gametime.h"
-#include "world/constants.h"
-#include "world/world.h"
-#include "world/lighting.h"
-#include "world/pos.h"
 #include "render/chunk_renderer.h"
+#include "util/glutil.h"
+#include "util/mat.h"
+#include "util/spritebatch.h"
+#include "util/gametime.h"
+#include "world/lighting.h"
+#include "world/world.h"
 
-const uint8_t ASSET_STONE[] = {
-#include "assets/stone.png.asset"
+const uint8_t ASSET_TEXTURE_TILES[] = {
+#include "assets/tiles.png.inc"
 };
 
-const uint8_t ASSET_DIRT[] = {
-#include "assets/dirt.png.asset"
-};
-
-const uint8_t ASSET_GRASS[] = {
-#include "assets/grass.png.asset"
-};
-
-const uint8_t ASSET_GLOWSTONE[] = {
-#include "assets/glowstone.png.asset"
-};
-
-SDL_Texture* util_texture_load_mem(SDL_Renderer* renderer, size_t length, const void* ptr) {
-	SDL_IOStream* stream = SDL_IOFromConstMem(ptr, length);
-	SDL_Texture* tex = IMG_LoadTexture_IO(renderer, stream, true);
-	SDL_assert_always(tex != NULL);
-	return tex;
+void gl_debug_callback(GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar* msg, const void* userdata) {
+	SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION, "OpenGL Log: %s", msg);
 }
 
 void chunkloader_update(world_t* world, chunkpos_t player_chunkpos, int load_dist) {
@@ -59,127 +48,97 @@ void chunkloader_update(world_t* world, chunkpos_t player_chunkpos, int load_dis
 	}
 }
 
-int main(int argc, const char** argv) {
-	game_t game = {0};
+struct {
+	SDL_Window* window;
+	SDL_GLContext glctx;
+	spritebatch_t spritebatch;
+	GLuint tiles_texture;
 
-	SDL_assert_always(SDL_Init(SDL_INIT_VIDEO) == true); 
+	gametime_t time;
+	world_t* world;
+} game;
 
-	SDL_assert_always(SDL_CreateWindowAndRenderer("Minecraft 2D", 1280, 720, SDL_WINDOW_RESIZABLE, &game.window, &game.renderer) == true);
-	SDL_assert_always(game.window != NULL);
-	SDL_assert_always(game.renderer != NULL);
+int main() {
+	memset(&game, 0, sizeof(game));
 
-	{	SDL_Texture** _ = game.tile_textures;
-		_[TILEID_STONE] = util_texture_load_mem(game.renderer, sizeof(ASSET_STONE), ASSET_STONE);
-		_[TILEID_DIRT] = util_texture_load_mem(game.renderer, sizeof(ASSET_DIRT), ASSET_DIRT);
-		_[TILEID_GRASS] = util_texture_load_mem(game.renderer, sizeof(ASSET_GRASS), ASSET_GRASS);
-		_[TILEID_GLOWSTONE] = util_texture_load_mem(game.renderer, sizeof(ASSET_GLOWSTONE), ASSET_GLOWSTONE);
-	}
+	SDL_Init(SDL_INIT_VIDEO);
 
-	game.world = malloc(sizeof(world_t));
-	memset(game.world, 0, sizeof(world_t));
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG);
+	SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+
+	game.window = SDL_CreateWindow("Minecraft 2D", 1280, 720, SDL_WINDOW_RESIZABLE | SDL_WINDOW_OPENGL);
+
+	game.glctx = SDL_GL_CreateContext(game.window);
+	SDL_GL_MakeCurrent(game.window, game.glctx);
+
+	glewInit();
+
+	glEnable(GL_DEBUG_OUTPUT);
+	glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
+	glDebugMessageCallback((GLDEBUGPROC)gl_debug_callback, NULL);
+
+	spritebatch_init(&game.spritebatch);
+	game.tiles_texture = glutil_create_texture_png(sizeof(ASSET_TEXTURE_TILES), ASSET_TEXTURE_TILES, GL_NEAREST);
+
+	game.world = malloc(sizeof(world_t)); memset(game.world, 0, sizeof(world_t));
 	hashmap_init(&game.world->chunks.header, sizeof(chunk_t), sizeof(game.world->chunks.nodes), game.world->chunks.nodes);
 
-	view_t view = { (tileposf_t){ 0, 0 }, (tileposf_t){ 0.5, 0.5 }, 1.f };
-
 	bool should_close = false;
-	SDL_Event e;
 	while (should_close == false) {
-		while (SDL_PollEvent(&e) == true) {
+		// POLL SDL EVENTS //
+		{ SDL_Event e; while (SDL_PollEvent(&e) == true) {
 			switch (e.type) {
 			case SDL_EVENT_QUIT:
 				should_close = true;
+				break;
+
 			case SDL_EVENT_KEY_DOWN:
 				switch (e.key.key) {
-				case SDLK_ESCAPE:
 				case SDLK_Q:
-					should_close = true;
-					break;
-
-				case SDLK_W:
-				case SDLK_UP:
-					view.pos.y += 1;
-					break;
-
-				case SDLK_S:
-				case SDLK_DOWN:
-					view.pos.y -= 1;
-					break;
-				case SDLK_A:
-				case SDLK_LEFT:
-					view.pos.x -= 1;
-					break;
-
-				case SDLK_D:
-				case SDLK_RIGHT:
-					view.pos.x += 1;
-					break;
-
-				case SDLK_EQUALS: // Unshifted plus
-					view.zoom = SDL_max(0, view.zoom - 0.1f);
-					break;
-
-				case SDLK_MINUS:
-					view.zoom += 0.1f;
-					break;
-
-				case SDLK_G:
-					printf("CHUNKS:\n");
-					for (hashmap_node_t* node = hashmap_iter_begin(&game.world->chunks.header); node != NULL; node = hashmap_iter_next(&game.world->chunks.header, node)) {
-						chunk_t* chunk = (chunk_t*)node;
-						printf("(%i, %i)\n", chunk->pos.x, chunk->pos.y);
-					}
+					SDL_PushEvent(&(SDL_Event){.type = SDL_EVENT_QUIT });
 					break;
 				}
 			}
-		}
+		}}
 
-		chunkpos_t player_chunkpos = tilepos_to_chunkpos(tileposf_to_tilepos(view.pos));
-		gametime_update(&game.time);	
-		chunkloader_update(game.world, player_chunkpos, 2);
+		// UPDATING //
+		gametime_update(&game.time);
+		chunkloader_update(game.world, (chunkpos_t){ 0, 0 }, 2);
 		lighting_calculate_dirty(game.world);
 
-		SDL_SetRenderDrawColor(game.renderer, 103, 225, 255, 255);
-		SDL_SetRenderScale(game.renderer, view.zoom, -view.zoom);
-		SDL_SetRenderLogicalPresentation(game.renderer, CHUNK_SIZE, CHUNK_SIZE, SDL_LOGICAL_PRESENTATION_OVERSCAN);
-		SDL_RenderClear(game.renderer);
+		// RENDERING //
+		glClearColor(135 / 255.0, 206 / 255.0, 235 / 255.0, 1);
+		glClear(GL_COLOR_BUFFER_BIT);
 
+		mat_t proj; {
+			int w, h;
+			SDL_GetWindowSizeInPixels(game.window, &w, &h);
+			mat_ortho(&proj, 0, w, 0, h, 0, 1);
+			glViewport(0, 0, w, h);
+		}
+
+		spritebatch_t* sb = &game.spritebatch;
 		world_t* world = game.world;
+
 		for (hashmap_node_t* node = hashmap_iter_begin(&world->chunks.header); node != NULL; node = hashmap_iter_next(&world->chunks.header, node)) {
 			chunk_t* chunk = (chunk_t*)node;
-			render_chunk(game.renderer, game.tile_textures, &view, chunk);
+			render_chunk(chunk, sb, game.tiles_texture, &proj);
 		}
 
-		SDL_SetRenderViewport(game.renderer, NULL);
-		SDL_SetRenderLogicalPresentation(game.renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
-		SDL_SetRenderDrawColor(game.renderer, 255, 255, 255, 255);
-		SDL_SetRenderScale(game.renderer, 2, 2);
-		SDL_RenderDebugTextFormat(game.renderer, 0, 0, 
-			"FPS: %i\n"
-			"Delta Time: %lf\n"	
-			"Player Pos: (%i, %i)\n"
-			"Chunk Pos: (%i, %i)\n"
-			,
-			(int)(1.0 / game.time.delta),
-			game.time.delta,
-			(int)view.pos.x, (int)view.pos.y,
-			player_chunkpos.x, player_chunkpos.y
-		);
-
-		SDL_RenderPresent(game.renderer);
+		SDL_GL_SwapWindow(game.window);
 	}
 
-	if (game.world != NULL) {
-		hashmap_destroy(&game.world->chunks.header);
-		free(game.world);
-	}
+	free(game.world);
 
-	for (int i = 0; i < TILEID_COUNT; i++) {
-		if (game.tile_textures[i] != NULL) {
-			SDL_DestroyTexture(game.tile_textures[i]);
-		}
-	}
-	SDL_DestroyRenderer(game.renderer);
+	glDeleteTextures(1, &game.tiles_texture);
+	spritebatch_destroy(&game.spritebatch);
+
+	SDL_GL_DestroyContext(game.glctx);
 	SDL_DestroyWindow(game.window);
 	SDL_Quit();
 	return 0;

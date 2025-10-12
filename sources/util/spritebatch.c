@@ -1,0 +1,171 @@
+#include "spritebatch.h"
+#include "glutil.h"
+
+#include <SDL3/SDL_log.h>
+#include <SDL3/SDL_rect.h>
+#include <stdlib.h>
+#include <GL/glew.h>
+#include <SDL3/SDL_assert.h>
+
+#define _SPRITEBATCH_PARANOIA(sb, isdrawing) do { \
+	SDL_assert_paranoid(sb != NULL); \
+	SDL_assert_paranoid(sb->drawing == isdrawing); \
+	SDL_assert_paranoid(sb->sprite_count < SPRITEBATCH_BUFFER_SIZE); \
+} while(0);
+
+static const size_t SPRITEBATCH_BUFFER_SIZE = 1024;
+
+static const char* ASSET_SHADER_VERTEX = (char[]){
+#include "assets/spritebatch.vert.glsl.inc"
+};
+
+static const char* ASSET_SHADER_FRAGMENT = (char[]){
+#include "assets/spritebatch.frag.glsl.inc"
+};
+
+void spritebatch_init(spritebatch_t* sb) {
+	SDL_assert_paranoid(sb != NULL);
+
+	sb->drawing = false;
+	sb->sprite_count = 0;
+	sb->buffer = malloc(SPRITEBATCH_BUFFER_SIZE * sizeof(spritebatch_item_t));
+
+	// Shader program
+	sb->prog = glutil_create_program(ASSET_SHADER_VERTEX, ASSET_SHADER_FRAGMENT); {
+		sb->uniform_indices.mat = glGetUniformLocation(sb->prog, "UNImat");
+		sb->uniform_indices.ubo_block = glGetUniformBlockIndex(sb->prog, "BLKitems");
+		glUniformBlockBinding(sb->prog, sb->uniform_indices.ubo_block, OPENGLBLOCKBINDING_SPRITEBATCH);
+
+		glUseProgram(sb->prog); {
+			glUniform1i(glGetUniformLocation(sb->prog, "UNItex0"), 0);
+		} glUseProgram(0);
+	}
+
+	// Uniform buffer for sprite buffer
+	glGenBuffers(1, &sb->ubo);
+	glBindBuffer(GL_UNIFORM_BUFFER, sb->ubo); {
+		glBufferData(GL_UNIFORM_BUFFER, SPRITEBATCH_BUFFER_SIZE * sizeof(spritebatch_item_t), NULL, GL_STREAM_DRAW);
+		glBindBufferBase(GL_UNIFORM_BUFFER, OPENGLBLOCKBINDING_SPRITEBATCH, sb->ubo);
+	} glBindBuffer(GL_UNIFORM_BUFFER, 0);
+
+	// Vertex array and buffer for quad
+	glGenVertexArrays(1, &sb->vao);
+	glGenBuffers(1, &sb->vbo);
+	glBindVertexArray(sb->vao);
+	glBindBuffer(GL_ARRAY_BUFFER, sb->vbo); {
+
+		const float VERTICES[] = {
+			0.0f, 0.0f, // Bottom-left
+			1.0f, 0.0f, // Bottom-right
+			1.0f, 1.0f, // Top-right
+
+			1.0f, 1.0f, // Top-right
+			0.0f, 1.0f, // Top-left
+			0.0f, 0.0f, // Bottom-left
+		};
+
+		glBufferData(GL_ARRAY_BUFFER, sizeof(VERTICES), VERTICES, GL_STATIC_DRAW);
+		glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), NULL);
+		glEnableVertexAttribArray(0);
+
+	} glBindVertexArray(0);
+	  glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+	_SPRITEBATCH_PARANOIA(sb, false);
+}
+
+void spritebatch_begin(spritebatch_t* sb, const spritebatch_params_t* params) {
+	_SPRITEBATCH_PARANOIA(sb, false);
+	sb->drawing = true;
+
+	memcpy(&sb->params, params, sizeof(spritebatch_params_t));
+
+	glBindTexture(GL_TEXTURE_2D, sb->params.tex); {
+		glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &sb->passed_texture_size.w);
+		glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &sb->passed_texture_size.h);
+	} glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+void spritebatch_flush(spritebatch_t* sb) {
+	_SPRITEBATCH_PARANOIA(sb, true);
+
+	if (sb->sprite_count == 0) {
+		goto post_drawcall;
+	}
+
+	// SDL_Log("Flushing %zu sprites in batch...", sb->sprite_count);
+
+	glUseProgram(sb->prog);
+	glBindVertexArray(sb->vao);
+	glBindBuffer(GL_UNIFORM_BUFFER, sb->ubo);
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, sb->params.tex); {
+
+		glUniformMatrix4fv(sb->uniform_indices.mat, 1, false, sb->params.mat.arr);
+		glBufferSubData(GL_UNIFORM_BUFFER, 0, sb->sprite_count * sizeof(spritebatch_item_t), sb->buffer);
+		glDrawArraysInstanced(GL_TRIANGLES, 0, 6, sb->sprite_count);
+
+	} glBindTexture(GL_TEXTURE_2D, 0);
+	  glBindBuffer(GL_UNIFORM_BUFFER, 0);
+	  glBindVertexArray(0);
+	  glUseProgram(0);
+
+post_drawcall:
+	sb->sprite_count = 0;
+}
+
+void spritebatch_end(spritebatch_t* sb) {
+	_SPRITEBATCH_PARANOIA(sb, true);
+	spritebatch_flush(sb);
+	sb->drawing = false;
+}
+
+void spritebatch_add(spritebatch_t* sb, const sprite_t* sprite) {
+	_SPRITEBATCH_PARANOIA(sb, true);
+
+	spritebatch_item_t* item = &sb->buffer[sb->sprite_count++];
+
+	SDL_FRect dest = {0};
+	if (sprite->pos != NULL) {
+		dest.x = sprite->pos->x;
+		dest.y = sprite->pos->y;
+	}
+	if (sprite->size != NULL) {
+		dest.w = sprite->size->x;
+		dest.h = sprite->size->y;
+	} else {
+		dest.w = sb->passed_texture_size.w;
+		dest.h = sb->passed_texture_size.h;
+	}
+	item->dest = dest;
+
+	if (sprite->src != NULL) {
+		item->src = (SDL_FRect){
+			(float)sprite->src->x /	sb->passed_texture_size.w,
+			(float)sprite->src->y /	sb->passed_texture_size.h,
+			(float)sprite->src->w /	sb->passed_texture_size.w,
+			(float)sprite->src->h /	sb->passed_texture_size.h,
+		};
+	} else {
+		item->src = (SDL_FRect){
+			0, 0, 1, 1
+		};
+	}
+
+	item->color = sprite->color != NULL ? *sprite->color : (SDL_FColor){ 1, 1, 1, 1 };
+
+	if (sb->sprite_count >= SPRITEBATCH_BUFFER_SIZE) {
+		spritebatch_flush(sb);
+	}
+}
+
+void spritebatch_destroy(spritebatch_t* sb) {
+	_SPRITEBATCH_PARANOIA(sb, false);
+
+	free(sb->buffer);
+
+	glDeleteVertexArrays(1, &sb->vao);
+	glDeleteBuffers(1, &sb->vbo);
+	glDeleteProgram(sb->prog);
+	glDeleteBuffers(1, &sb->ubo);
+}

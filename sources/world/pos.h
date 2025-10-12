@@ -4,13 +4,8 @@
 #include <stdbool.h>
 #include <SDL3/SDL_rect.h>
 
-typedef struct pos_t {
-	int32_t x, y;
-} pos_t;
-
-typedef struct tileposf_t {
-	float x, y;
-} tileposf_t;
+typedef SDL_Point pos_t;
+typedef SDL_FPoint tileposf_t;
 
 typedef pos_t chunkpos_t;
 typedef pos_t tilepos_t;

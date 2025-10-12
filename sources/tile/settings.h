@@ -1,6 +1,8 @@
 #pragma once
 
-#include <stdint.h>
 #include "tileid.h"
+#include <stdint.h>
+#include <SDL3/SDL_rect.h>
 
-const extern uint8_t TILE_LIGHTLEVELS[TILEID_COUNT];
+extern const uint8_t TILE_LIGHTLEVELS[TILEID_COUNT];
+extern const SDL_Rect TILE_SPRITERECTS[TILEID_COUNT];

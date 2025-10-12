@@ -1,8 +1,10 @@
 .PHONY: clean all
 .SUFFIXES: 
 
-CFLAGS := -g -Wall -std=c99 -I./ -I./sources `pkg-config --cflags sdl3 sdl3-image libADMutils`
-LDFLAGS := `pkg-config --libs sdl3 sdl3-image`
+LIBRARIES := sdl3 sdl3-image glew
+
+CFLAGS := -g -Wall -std=c99 -I./ -I./sources `pkg-config --cflags $(LIBRARIES)`
+LDFLAGS := `pkg-config --libs $(LIBRARIES)`
 
 PROJECT := minecraft2d
 BINARY := ${PROJECT}
@@ -13,39 +15,45 @@ SOURCES := \
 	util/hashmap.c \
 	util/gametime.c \
 	util/dynlimits.c \
+	util/glutil.c \
+	util/spritebatch.c \
+	util/mat.c \
 	render/chunk_renderer.c \
-	render/view.c \
 	world/world.c \
 	world/lighting.c \
 	world/pos.c \
 	worldgen/basic.c \
 	tile/settings.c
 
+ASSETS := \
+	tiles.png \
+	spritebatch.vert.glsl spritebatch.frag.glsl
+
 SOURCES := $(addprefix sources/,${SOURCES})
 COMPILED_SOURCES := ${SOURCES:.c=.o}
 
-ASSETS := stone.png dirt.png grass.png glowstone.png
 ASSETS := $(addprefix assets/,${ASSETS})
-COMPILED_ASSETS := $(addsuffix .asset,${ASSETS})
+COMPILED_ASSETS := $(addsuffix .inc,${ASSETS})
 
 all: ${BINARY} compile_commands.json
 run: ${BINARY}
 	@echo Running ${BINARY}...
 	@./${BINARY}
 
-define BUILDASSET
-@echo Building $@...
-cat $< | xxd -i > $@
-endef
+%.png.inc: %.png
+	@echo Building $@...
+	cat $< | xxd -i > $@
 
-%.png.asset: %.png
-	${BUILDASSET}
+%.glsl.inc: %.glsl
+	@echo Building $@...
+	cat $< | xxd -i > $@
+	echo ", 0x00" >> $@
 
 %.o: %.c
 	@echo Building $@...
 	${CC} -c ${CFLAGS} $< -o $@
 
-${BINARY}: ${COMPILED_ASSETS} ${COMPILED_SOURCES} 
+${BINARY}: ${COMPILED_ASSETS} ${COMPILED_SHADERS} ${COMPILED_SOURCES} 
 	@echo Linking ${BINARY}...
 	${CC} ${LDFLAGS} -o $@ ${COMPILED_SOURCES}
 
@@ -54,6 +62,6 @@ compile_commands.json:
 	compiledb -n make
 
 clean: 
-	rm -f ${BINARY} ${COMPILED_SOURCES} ${COMPILED_ASSETS} compile_commands.json
+	rm -f ${BINARY} ${COMPILED_SOURCES} ${COMPILED_SHADERS} ${COMPILED_ASSETS} compile_commands.json
 	rm -rf .cache 
 
