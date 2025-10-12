@@ -30,6 +30,15 @@ void mat_trans(mat_t* m0, float x, float y) {
 	}});
 }
 
+void mat_scale(mat_t* m0, float x, float y) {
+	mat_mul(m0, &(mat_t){ .arr = {
+		x, 0, 0, 0,
+		0, y, 0, 0,
+		0, 0, 1, 0,
+		0, 0, 0, 1,
+	}});
+}
+
 void mat_ortho(mat_t* m0, float left, float right, float bottom, float top, float near, float far) {
 	*m0 = (mat_t){ .arr = {
 		2/(right-left), 0.f, 0.f, 0.0f,
