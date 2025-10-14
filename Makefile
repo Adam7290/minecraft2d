@@ -22,6 +22,7 @@ SOURCES := \
 	world/world.c \
 	world/lighting.c \
 	world/pos.c \
+	world/chunkloader.c \
 	worldgen/basic.c \
 	tile/settings.c
 
