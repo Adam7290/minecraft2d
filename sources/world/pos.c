@@ -58,9 +58,13 @@ chunkpos_t tileposf_to_chunkpos(tileposf_t tileposf) {
 }
 
 localtilepos_t tilepos_to_localtilepos(tilepos_t pos, chunkpos_t chunkpos) {
+
 	tilepos_t chunk_tilepos = chunkpos_to_tilepos(chunkpos);
+
 	localtilepos_t result = pos_sub(pos, chunk_tilepos);
-	SDL_assert(result.x > 0 && result.x < CHUNK_SIZE);
-	SDL_assert(result.y > 0 && result.y < CHUNK_SIZE);
+	if (pos.x < 0) { result.x--; }
+	if (pos.y < 0) { result.y--; }
+	SDL_assert(result.x >= 0 && result.x < CHUNK_SIZE);
+	SDL_assert(result.y >= 0 && result.y < CHUNK_SIZE);
 	return result;
 }
