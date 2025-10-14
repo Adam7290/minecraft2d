@@ -8,13 +8,13 @@
 
 typedef struct sprite_t {
 	// If NULL: { 0, 0 }
-	SDL_FPoint* pos;
+	const SDL_FPoint* pos;
 	// If NULL: { texwidth, texheight }
-	SDL_FPoint* size;
+	const SDL_FPoint* size;
 	// If NULL: { 0, 0, texwidth, texheight }
-	SDL_Rect* src;
+	const SDL_Rect* src;
 	// If NULL: { 1, 1, 1, 1 }
-	SDL_FColor* color;
+	const SDL_FColor* color;
 } sprite_t;
 
 typedef struct spritebatch_item_t {
