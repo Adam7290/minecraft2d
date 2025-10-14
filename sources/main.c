@@ -23,6 +23,11 @@
 #include "world/pos.h"
 #include "world/world.h"
 
+static const uint8_t _ASSET_PLAYER_SPRITESHEET[] = (uint8_t[]){
+#include "assets/player.png.inc"
+};
+static const SDL_Rect _PLAYER_HEAD_SRCRECT = { 8, 48, 8, 8 };
+
 void gl_debug_callback(GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar* msg, const void* userdata) {
 	SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION, "OpenGL Log: %s", msg);
 }
@@ -53,6 +58,8 @@ struct {
 
 	gametime_t time;
 	world_t* world;
+
+	GLuint player_texture;
 } game;
 
 int main() {
@@ -85,6 +92,7 @@ int main() {
 	game.world = malloc(sizeof(world_t)); memset(game.world, 0, sizeof(world_t));
 	hashmap_init(&game.world->chunks.header, sizeof(chunk_t), sizeof(game.world->chunks.nodes), game.world->chunks.nodes);
 
+	game.player_texture = glutil_create_texture_png(sizeof(_ASSET_PLAYER_SPRITESHEET), _ASSET_PLAYER_SPRITESHEET, GL_NEAREST);
 	tileposf_t player_pos = { 0, 0 };
 
 	bool should_close = false;
@@ -143,7 +151,7 @@ int main() {
 			glViewport(0, 0, w, h);
 		}
 		mat_t view = MAT_IDENTITY; {
-			mat_trans(&view, -player_pos.x, -player_pos.y);
+			mat_trans(&view, -player_pos.x - 0.5, -player_pos.y - 0.5);
 		}
 		mat_t mat; {
 			mat = view;
@@ -151,6 +159,20 @@ int main() {
 		}
 
 		chunk_renderer_render(&game.chunk_renderer, game.world, &game.spritebatch, &mat);
+		
+		spritebatch_begin(&game.spritebatch, &(spritebatch_params_t){
+			.mat = mat,
+			.tex = game.player_texture
+		}); {
+
+			spritebatch_add(&game.spritebatch, &(sprite_t){
+				.pos = &player_pos,
+				.size = &(SDL_FPoint){ 1, 1 },
+				.src = &_PLAYER_HEAD_SRCRECT,
+				.color = &(SDL_FColor){ 1, 1, 1, 1 },
+			});
+
+		} spritebatch_end(&game.spritebatch);
 
 		SDL_GL_SwapWindow(game.window);
 	}
@@ -159,6 +181,7 @@ int main() {
 
 	spritebatch_destroy(&game.spritebatch);
 	chunk_renderer_destroy(&game.chunk_renderer);
+	glDeleteTextures(1, &game.player_texture);
 
 	SDL_GL_DestroyContext(game.glctx);
 	SDL_DestroyWindow(game.window);

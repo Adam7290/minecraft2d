@@ -24,6 +24,7 @@ void chunk_renderer_destroy(chunk_renderer_t* data) {
 static void _render_tile(tileid_t tile, spritebatch_t* sb, tilepos_t pos, float light_level, bool bg) {
 	SDL_Rect tile_uv = TILE_SPRITERECTS[tile];
 
+	// If the src rect has no area than it wasn't defined in the array, so we skip rendering this tile
 	if (tile_uv.w == 0) {
 		return;
 	}
@@ -36,7 +37,7 @@ static void _render_tile(tileid_t tile, spritebatch_t* sb, tilepos_t pos, float 
 		.pos = &(SDL_FPoint){ pos.x, pos.y },
 		.size = &(SDL_FPoint){ 1, 1 },
 		.src = &tile_uv,
-		.color = &(SDL_FColor){ light_level, light_level, light_level, 1 },
+		.color = &(SDL_FColor){ light_level, light_level, light_level, 1.0 },
 	});
 }
 

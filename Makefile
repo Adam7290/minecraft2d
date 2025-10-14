@@ -27,6 +27,7 @@ SOURCES := \
 
 ASSETS := \
 	tiles.png \
+	player.png \
 	spritebatch.vert.glsl spritebatch.frag.glsl
 
 SOURCES := $(addprefix sources/,${SOURCES})
