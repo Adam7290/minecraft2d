@@ -51,3 +51,7 @@ chunkpos_t tilepos_to_chunkpos(tilepos_t tilepos) {
 tilepos_t chunkpos_to_tilepos(chunkpos_t pos) {
 	return pos_mul(pos, (pos_t){ CHUNK_SIZE, CHUNK_SIZE });
 }
+
+chunkpos_t tileposf_to_chunkpos(tileposf_t tileposf) {
+	return tilepos_to_chunkpos((tilepos_t){ (int)tileposf.x, (int)tileposf.y }); 
+}

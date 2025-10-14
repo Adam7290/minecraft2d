@@ -29,3 +29,4 @@ tilepos_t tileposf_to_tilepos(tileposf_t tileposf);
 tileposf_t tilepos_to_tileposf(tilepos_t tilepos);
 tilepos_t chunkpos_to_tilepos(chunkpos_t pos);
 chunkpos_t tilepos_to_chunkpos(tilepos_t tilepos);
+chunkpos_t tileposf_to_chunkpos(tileposf_t tileposf);
