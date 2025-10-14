@@ -10,7 +10,7 @@
 	SDL_assert_paranoid(hashmap->buckets != NULL); \
 } while(0);
 
-hashmap_node_t* hashmap_get_bucket(hashmap_t* hashmap, size_t index) {
+hashmap_node_t* hashmap_get_bucket(const hashmap_t* hashmap, size_t index) {
 	_HASHMAP_PARANOIA(hashmap);
 	SDL_assert_paranoid(index > 0 && index < hashmap->bucket_count);
 
@@ -38,7 +38,7 @@ void hashmap_init(hashmap_t* hashmap, size_t bucket_size, size_t buckets_length,
 	_HASHMAP_PARANOIA(hashmap);
 }
 
-hashmap_node_t* hashmap_get(hashmap_t* hashmap, hashmap_hash_t hash) {
+hashmap_node_t* hashmap_get(const hashmap_t* hashmap, hashmap_hash_t hash) {
 	_HASHMAP_PARANOIA(hashmap);
 	
 	hashmap_node_t* node = hashmap_get_bucket(hashmap, hash % hashmap->bucket_count);
@@ -147,7 +147,7 @@ void hashmap_destroy(hashmap_t* hashmap) {
 	}
 }
 
-hashmap_node_t* hashmap_iter_begin(hashmap_t* hashmap) {
+hashmap_node_t* hashmap_iter_begin(const hashmap_t* hashmap) {
 	_HASHMAP_PARANOIA(hashmap);
 
 	for (int i = 0; i < hashmap->bucket_count; i++) {
@@ -160,7 +160,7 @@ hashmap_node_t* hashmap_iter_begin(hashmap_t* hashmap) {
 	return NULL;
 }
 
-hashmap_node_t* hashmap_iter_next(hashmap_t* hashmap, hashmap_node_t* node) {
+hashmap_node_t* hashmap_iter_next(const hashmap_t* hashmap, hashmap_node_t* node) {
 	_HASHMAP_PARANOIA(hashmap);
 
 	if (node == NULL || node->has_value == false) {
