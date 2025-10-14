@@ -23,10 +23,6 @@
 #include "world/pos.h"
 #include "world/world.h"
 
-const uint8_t ASSET_TEXTURE_TILES[] = {
-#include "assets/tiles.png.inc"
-};
-
 void gl_debug_callback(GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar* msg, const void* userdata) {
 	SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION, "OpenGL Log: %s", msg);
 }
@@ -53,7 +49,7 @@ struct {
 	SDL_Window* window;
 	SDL_GLContext glctx;
 	spritebatch_t spritebatch;
-	GLuint tiles_texture;
+	chunk_renderer_t chunk_renderer;
 
 	gametime_t time;
 	world_t* world;
@@ -84,7 +80,7 @@ int main() {
 	glDebugMessageCallback((GLDEBUGPROC)gl_debug_callback, NULL);
 
 	spritebatch_init(&game.spritebatch);
-	game.tiles_texture = glutil_create_texture_png(sizeof(ASSET_TEXTURE_TILES), ASSET_TEXTURE_TILES, GL_NEAREST);
+	chunk_renderer_init(&game.chunk_renderer);
 
 	game.world = malloc(sizeof(world_t)); memset(game.world, 0, sizeof(world_t));
 	hashmap_init(&game.world->chunks.header, sizeof(chunk_t), sizeof(game.world->chunks.nodes), game.world->chunks.nodes);
@@ -154,30 +150,15 @@ int main() {
 			mat_mul(&mat, &proj);
 		}
 
-		spritebatch_t* sb = &game.spritebatch;
-		world_t* world = game.world;
-
-		spritebatch_begin(sb, &(spritebatch_params_t){
-			.mat = proj,
-		}); {
-
-			spritebatch_add(sb, &(sprite_t){
-				.size = &(SDL_FPoint){ 1, 1 },
-			});
-
-		} spritebatch_end(sb);
-		for (hashmap_node_t* node = hashmap_iter_begin(&world->chunks.header); node != NULL; node = hashmap_iter_next(&world->chunks.header, node)) {
-			chunk_t* chunk = (chunk_t*)node;
-			render_chunk(chunk, sb, game.tiles_texture, &mat);
-		}
+		chunk_renderer_render(&game.chunk_renderer, game.world, &game.spritebatch, &mat);
 
 		SDL_GL_SwapWindow(game.window);
 	}
 
 	free(game.world);
 
-	glDeleteTextures(1, &game.tiles_texture);
 	spritebatch_destroy(&game.spritebatch);
+	chunk_renderer_destroy(&game.chunk_renderer);
 
 	SDL_GL_DestroyContext(game.glctx);
 	SDL_DestroyWindow(game.window);
