@@ -157,6 +157,15 @@ int main() {
 		spritebatch_t* sb = &game.spritebatch;
 		world_t* world = game.world;
 
+		spritebatch_begin(sb, &(spritebatch_params_t){
+			.mat = proj,
+		}); {
+
+			spritebatch_add(sb, &(sprite_t){
+				.size = &(SDL_FPoint){ 1, 1 },
+			});
+
+		} spritebatch_end(sb);
 		for (hashmap_node_t* node = hashmap_iter_begin(&world->chunks.header); node != NULL; node = hashmap_iter_next(&world->chunks.header, node)) {
 			chunk_t* chunk = (chunk_t*)node;
 			render_chunk(chunk, sb, game.tiles_texture, &mat);

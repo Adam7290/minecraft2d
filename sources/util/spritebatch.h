@@ -41,6 +41,7 @@ typedef struct spritebatch_params_t {
 typedef struct spritebatch_t {
 	GLuint vao, vbo, ubo;
 	spritebatch_effect_t default_effect;
+	GLuint default_texture;
 	spritebatch_params_t params;
 	struct { GLint w, h; } passed_texture_size;
 	size_t sprite_count;

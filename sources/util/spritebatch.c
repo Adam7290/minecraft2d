@@ -63,6 +63,14 @@ void spritebatch_init(spritebatch_t* sb) {
 	} glBindVertexArray(0);
 	  glBindBuffer(GL_ARRAY_BUFFER, 0);
 
+	// Default white pixel texture
+	glGenTextures(1, &sb->default_texture); 
+	glBindTexture(GL_TEXTURE_2D, sb->default_texture); {
+	
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, &(uint64_t){ 0xFFFFFFFF });
+
+	} glBindTexture(GL_TEXTURE_2D, 0);
+
 	_SPRITEBATCH_PARANOIA(sb, false);
 }
 
@@ -74,6 +82,9 @@ void spritebatch_begin(spritebatch_t* sb, const spritebatch_params_t* params) {
 
 	if (params->effect.program == 0) {
 		sb->params.effect = sb->default_effect;
+	}
+	if (params->tex == 0) {
+		sb->params.tex = sb->default_texture;
 	}
 
 	glBindTexture(GL_TEXTURE_2D, sb->params.tex); {
@@ -163,6 +174,8 @@ void spritebatch_destroy(spritebatch_t* sb) {
 	glDeleteVertexArrays(1, &sb->vao);
 	glDeleteBuffers(1, &sb->vbo);
 	glDeleteBuffers(1, &sb->ubo);
+	glDeleteProgram(sb->default_effect.program);
+	glDeleteTextures(1, &sb->default_texture);
 }
 
 spritebatch_effect_t spritebatch_create_effect(const char* vertex, const char* fragment) {
