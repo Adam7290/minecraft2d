@@ -23,19 +23,24 @@ typedef struct spritebatch_item_t {
 	SDL_FColor color;
 } spritebatch_item_t;
 
+// Must free program with glDeleteProgram
+typedef struct spritebatch_effect_t {
+	GLuint program;
+	struct {
+		GLuint BLKitems, UNImat;
+	} indexes;
+} spritebatch_effect_t;
+
 typedef struct spritebatch_params_t {
+	spritebatch_effect_t effect;
 	mat_t mat;
 	// If 0: Blank white texture
 	GLuint tex;
 } spritebatch_params_t;
 
 typedef struct spritebatch_t {
-	GLuint prog, vao, vbo;
-	GLuint ubo;
-	struct {
-		GLuint ubo_block;
-		GLuint mat;
-	} uniform_indices;
+	GLuint vao, vbo, ubo;
+	spritebatch_effect_t default_effect;
 	spritebatch_params_t params;
 	struct { GLint w, h; } passed_texture_size;
 	size_t sprite_count;
@@ -48,3 +53,8 @@ void spritebatch_begin(spritebatch_t* sb, const spritebatch_params_t* params);
 void spritebatch_end(spritebatch_t* sb);
 void spritebatch_add(spritebatch_t* sb, const sprite_t* sprite);
 void spritebatch_destroy(spritebatch_t* sb);
+
+// Create an OpenGL shader program for spritebatch
+// If vertex is NULL, use default spritebatch vertex shader
+// If fragment is NULL, use default spritebatch fragment shader
+spritebatch_effect_t spritebatch_create_effect(const char* vertex, const char* fragment);

@@ -31,15 +31,7 @@ void spritebatch_init(spritebatch_t* sb) {
 	sb->buffer = malloc(SPRITEBATCH_BUFFER_SIZE * sizeof(spritebatch_item_t));
 
 	// Shader program
-	sb->prog = glutil_create_program(ASSET_SHADER_VERTEX, ASSET_SHADER_FRAGMENT); {
-		sb->uniform_indices.mat = glGetUniformLocation(sb->prog, "UNImat");
-		sb->uniform_indices.ubo_block = glGetUniformBlockIndex(sb->prog, "BLKitems");
-		glUniformBlockBinding(sb->prog, sb->uniform_indices.ubo_block, OPENGLBLOCKBINDING_SPRITEBATCH);
-
-		glUseProgram(sb->prog); {
-			glUniform1i(glGetUniformLocation(sb->prog, "UNItex0"), 0);
-		} glUseProgram(0);
-	}
+	sb->default_effect = spritebatch_create_effect(NULL, NULL);
 
 	// Uniform buffer for sprite buffer
 	glGenBuffers(1, &sb->ubo);
@@ -80,6 +72,10 @@ void spritebatch_begin(spritebatch_t* sb, const spritebatch_params_t* params) {
 
 	memcpy(&sb->params, params, sizeof(spritebatch_params_t));
 
+	if (params->effect.program == 0) {
+		sb->params.effect = sb->default_effect;
+	}
+
 	glBindTexture(GL_TEXTURE_2D, sb->params.tex); {
 		glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &sb->passed_texture_size.w);
 		glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &sb->passed_texture_size.h);
@@ -95,13 +91,13 @@ void spritebatch_flush(spritebatch_t* sb) {
 
 	// SDL_Log("Flushing %zu sprites in batch...", sb->sprite_count);
 
-	glUseProgram(sb->prog);
+	glUseProgram(sb->params.effect.program);
 	glBindVertexArray(sb->vao);
 	glBindBuffer(GL_UNIFORM_BUFFER, sb->ubo);
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, sb->params.tex); {
 
-		glUniformMatrix4fv(sb->uniform_indices.mat, 1, false, sb->params.mat.arr);
+		glUniformMatrix4fv(sb->params.effect.indexes.UNImat, 1, false, sb->params.mat.arr);
 		glBufferSubData(GL_UNIFORM_BUFFER, 0, sb->sprite_count * sizeof(spritebatch_item_t), sb->buffer);
 		glDrawArraysInstanced(GL_TRIANGLES, 0, 6, sb->sprite_count);
 
@@ -166,6 +162,21 @@ void spritebatch_destroy(spritebatch_t* sb) {
 
 	glDeleteVertexArrays(1, &sb->vao);
 	glDeleteBuffers(1, &sb->vbo);
-	glDeleteProgram(sb->prog);
 	glDeleteBuffers(1, &sb->ubo);
+}
+
+spritebatch_effect_t spritebatch_create_effect(const char* vertex, const char* fragment) {
+	spritebatch_effect_t effect;
+	GLuint program = glutil_create_program(
+		vertex != NULL ? vertex : ASSET_SHADER_VERTEX,
+		fragment != NULL ? fragment : ASSET_SHADER_FRAGMENT);
+
+	effect.program = program;
+
+	effect.indexes.UNImat= glGetUniformLocation(program, "UNImat");
+	effect.indexes.BLKitems = glGetUniformBlockIndex(program, "BLKitems");
+	glUniformBlockBinding(program, effect.indexes.BLKitems, OPENGLBLOCKBINDING_SPRITEBATCH);
+	glProgramUniform1i(program, glGetUniformLocation(effect.program, "UNItex0"), 0);
+
+	return effect;
 }
