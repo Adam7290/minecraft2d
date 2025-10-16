@@ -42,6 +42,10 @@ run: ${BINARY}
 	@echo Running ${BINARY}...
 	@./${BINARY}
 
+debug: ${BINARY}
+	@echo Debugging ${BINARY}...
+	@gdb ./${BINARY}
+
 %.png.inc: %.png
 	@echo Building $@...
 	cat $< | xxd -i > $@
