@@ -7,4 +7,4 @@
 - Camera viewport centred and scaled correctly [x]
 - Fix Y coordinate flipped thing [x]
 - Seamless chunk generation [x]
-- Basic player movement
+- Basic player movement [x]
