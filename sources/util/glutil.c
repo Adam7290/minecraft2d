@@ -85,3 +85,7 @@ GLuint glutil_create_texture_png(GLsizei buflen, const uint8_t* buf, GLenum filt
 
 	return tex;
 }
+
+void glutil_debug_callback(GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar* msg, const void* userdata) {
+	SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION, "OpenGL Log: %s", msg);
+}

@@ -27,3 +27,4 @@ typedef struct world_t {
 chunk_t* world_load_chunk(world_t* world, chunkpos_t chunkpos);
 void world_unload_chunk(world_t* world, chunk_t* chunk);
 bool world_try_get_tile(const world_t* world, tileposf_t pos, bool fg, tileid_t* out);
+bool world_is_solid_tile(const world_t* world, tileposf_t pos);

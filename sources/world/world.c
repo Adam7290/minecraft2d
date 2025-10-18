@@ -63,3 +63,14 @@ bool world_try_get_tile(const world_t* world, tileposf_t pos, bool fg, tileid_t*
 
 	return true;
 }
+
+bool world_is_solid_tile(const world_t* world, tileposf_t pos) {
+	tileid_t tile;
+	if (world_try_get_tile(world, pos, true, &tile) == false) {
+		return true;
+	}
+	if (tile != TILEID_NONE) {
+		return true;
+	}
+	return false;
+}

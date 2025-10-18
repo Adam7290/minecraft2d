@@ -18,11 +18,13 @@ SOURCES := \
 	util/glutil.c \
 	util/spritebatch.c \
 	util/mat.c \
+	util/misc.c \
 	render/chunk_renderer.c \
 	world/world.c \
 	world/lighting.c \
 	world/pos.c \
 	world/chunkloader.c \
+	world/player.c \
 	worldgen/basic.c \
 	tile/settings.c
 
