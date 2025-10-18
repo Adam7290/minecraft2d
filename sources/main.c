@@ -1,3 +1,4 @@
+#include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_log.h>
 #include <SDL3/SDL_surface.h>
 #include <stddef.h>
@@ -15,6 +16,7 @@
 #include <SDL3_image/SDL_image.h>
 
 #include "render/chunk_renderer.h"
+#include "tile/tileid.h"
 #include "util/glutil.h"
 #include "util/mat.h"
 #include "util/spritebatch.h"
@@ -26,13 +28,144 @@
 
 static const uint8_t _ASSET_PLAYER_SPRITESHEET[] = (uint8_t[]){
 #include "assets/player.png.inc"
-};
-static const SDL_Rect _PLAYER_HEAD_SRCRECT = { 8, 48, 8, 8 };
+}; static const SDL_Rect _PLAYER_HEAD_SRCRECT = { 8, 48, 8, 8 };
 
 void gl_debug_callback(GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar* msg, const void* userdata) {
 	SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION, "OpenGL Log: %s", msg);
 }
 
+typedef struct inputframe_t {
+	bool left: 1;
+	bool right: 1;
+	bool jump : 1;
+} inputframe_t;
+
+typedef struct player_t {
+	tileposf_t pos;
+	SDL_FPoint size;
+	SDL_FPoint origin;
+	float walkspeed;
+
+	struct {
+		float walkvel;
+		float gravvel;
+	} physics;
+} player_t;
+
+void inputframe_get(inputframe_t* input, const bool* keyboard) {
+	input->left = keyboard[SDL_SCANCODE_A];
+	input->right = keyboard[SDL_SCANCODE_D];
+	input->jump = keyboard[SDL_SCANCODE_SPACE];
+}
+
+bool world_is_solid_tile(const world_t* world, tileposf_t pos) {
+	tileid_t tile;
+	if (world_try_get_tile(world, pos, true, &tile) == false) {
+		return true;
+	}
+	if (tile != TILEID_NONE) {
+		return true;
+	}
+	return false;
+}
+
+void player_physical_move(player_t* player, const world_t* world, tileposf_t dir) {
+	tileposf_t new_pos = tileposf_add(player->pos, dir);
+
+	tileposf_t bottomleft = tileposf_sub(player->pos, player->origin);
+	float left = bottomleft.x;
+	float right = left + player->size.x;
+	float bottom = bottomleft.y;
+	float top = bottomleft.y + player->size.y;
+	tileposf_t bottomright = { right, bottom };
+	tileposf_t topright = { right, top };
+	tileposf_t topleft = { left, top };
+
+	const float margin = 0.1;
+	if (dir.y != 0) {
+		if (dir.y > 0) {
+			if (world_is_solid_tile(world, (tileposf_t){ topleft.x + margin, topleft.y + dir.y}) == true || world_is_solid_tile(world, (tileposf_t){ topright.x - margin, topright.y + dir.y} ) == true) {
+				new_pos.y = SDL_floorf(new_pos.y) + player->origin.y;
+			}
+		} else {
+			if (world_is_solid_tile(world, (tileposf_t){ bottomleft.x + margin, bottomleft.y + dir.y}) == true || world_is_solid_tile(world, (tileposf_t){ bottomright.x - margin, bottomright.y + dir.y} ) == true) {
+				new_pos.y = SDL_ceilf(new_pos.y) - player->origin.y;
+			}
+		}
+	} 
+
+	if (dir.x != 0) {
+		if (dir.x > 0) {
+			if (world_is_solid_tile(world, (tileposf_t){ bottomright.x + dir.x, bottomright.y + margin }) == true || world_is_solid_tile(world, (tileposf_t){ topright.x - dir.x, topright.y - margin}) == true) {
+				new_pos.x = SDL_floorf(new_pos.x) + player->origin.x;
+			}
+		} else {
+			if (world_is_solid_tile(world, (tileposf_t){ bottomleft.x + dir.x, bottomleft.y + margin }) == true || world_is_solid_tile(world, (tileposf_t){ topleft.x - dir.x, topleft.y - margin}) == true) {
+				new_pos.x = SDL_ceilf(new_pos.x) - player->origin.x;
+			}
+		}
+	}
+
+	player->pos = new_pos;
+	return;
+}
+
+float util_lerp(float a, float b, float t) {
+	float result = a + t * (b - a);
+	// if (SDL_fabsf(a - result) < 0.1) { return a; }
+	// if (SDL_fabsf(b - result) < 0.1) { return b; }
+	return result;
+}
+
+const float GRAVITY = -12;
+void player_update(player_t* player, const world_t* world, const gametime_t* time, const inputframe_t* inputs) {
+	// Check if on ground
+	const float margin = 0.1;
+	const float checkdist = 0.001;
+	bool onground; {
+		tileposf_t origin = tileposf_sub(player->pos, player->origin);
+		onground = world_is_solid_tile(world, (tileposf_t){ origin.x + margin, origin.y - checkdist }) == true || world_is_solid_tile(world, (tileposf_t){ origin.x + player->size.x - margin, origin.y - checkdist }) == true;
+	}
+
+	// Do gravity
+	const float gravaccel = 10;
+	const float gravdecel = 20;
+	if (onground == false) {
+		if (player->physics.gravvel > 1) {
+			player->physics.gravvel = util_lerp(player->physics.gravvel, 0, gravdecel * time->delta);
+		} else {
+			player->physics.gravvel = util_lerp(player->physics.gravvel, GRAVITY, gravaccel * time->delta);
+		}
+	} else {
+		player->physics.gravvel = 0;
+	}
+
+	// Do jump
+	if (inputs->jump == true) {
+		player->physics.gravvel = 10;
+	}
+
+	// Process left right inputs
+	const float walkaccel = 20;
+	const float walkdeccel = 30;
+	const float airwalkaccel = walkaccel * 0.25;
+	const float airwalkdeccel = walkdeccel * 0.25;
+	if (inputs->left == true) {
+		player->physics.walkvel = util_lerp(player->physics.walkvel, -player->walkspeed, (onground ? walkaccel : airwalkaccel) * time->delta);
+	} else if (inputs->right == true) {
+		player->physics.walkvel = util_lerp(player->physics.walkvel, player->walkspeed, (onground ? walkaccel : airwalkaccel) * time->delta);
+	} else {
+		player->physics.walkvel = util_lerp(player->physics.walkvel, 0, (onground ? walkdeccel : airwalkdeccel) * time->delta);
+	}
+
+
+	tileposf_t velocity = {
+		player->physics.walkvel,
+		player->physics.gravvel,
+	};
+	player_physical_move(player, world, tileposf_mul(velocity, (tileposf_t){ time->delta, time->delta })); 
+	SDL_Log("Velocity: (%f, %f)", velocity.x, velocity.y);
+}
 
 struct {
 	SDL_Window* window;
@@ -77,7 +210,13 @@ int main() {
 	hashmap_init(&game.world->chunks.header, sizeof(chunk_t), sizeof(game.world->chunks.nodes), game.world->chunks.nodes);
 
 	game.player_texture = glutil_create_texture_png(sizeof(_ASSET_PLAYER_SPRITESHEET), _ASSET_PLAYER_SPRITESHEET, GL_NEAREST);
-	tileposf_t player_pos = { 0, 0 };
+
+	player_t player = {
+		.pos = { 0, 5 },
+		.size = { 1, 1 },
+		.origin = { 0.5, 0 },
+		.walkspeed = 16,
+	};
 
 	bool should_close = false;
 	while (should_close == false) {
@@ -93,33 +232,16 @@ int main() {
 				case SDLK_Q:
 					SDL_PushEvent(&(SDL_Event){.type = SDL_EVENT_QUIT });
 					break;
-
-				case SDLK_UP:
-				case SDLK_W:
-					player_pos.y += 1;
-					break;
-
-				case SDLK_DOWN:
-				case SDLK_S:
-					player_pos.y -= 1;
-					break;
-
-				case SDLK_LEFT:
-				case SDLK_A:
-					player_pos.x -= 1;
-					break;
-
-				case SDLK_RIGHT:
-				case SDLK_D:
-					player_pos.x += 1;
-					break;
 				}
 			}
 		}}
 
+		inputframe_t inputframe; inputframe_get(&inputframe, SDL_GetKeyboardState(NULL));
+
 		// UPDATING //
 		gametime_update(&game.time);
-		chunkloader_update(game.world, tilepos_to_chunkpos((tilepos_t){ player_pos.x, player_pos.y }), 2);
+		player_update(&player, game.world, &game.time, &inputframe);
+		chunkloader_update(game.world, tilepos_to_chunkpos((tilepos_t){ player.pos.x, player.pos.y }), 2);
 		lighting_calculate_dirty(game.world);
 
 		// RENDERING //
@@ -135,7 +257,7 @@ int main() {
 			glViewport(0, 0, w, h);
 		}
 		mat_t view = MAT_IDENTITY; {
-			mat_trans(&view, -player_pos.x - 0.5, -player_pos.y - 0.5);
+			mat_trans(&view, -player.pos.x - 0.5, -player.pos.y - 0.5);
 		}
 		mat_t mat; {
 			mat = view;
@@ -149,11 +271,11 @@ int main() {
 			.tex = game.player_texture
 		}); {
 
+			tileposf_t transformed = tileposf_sub(player.pos, tileposf_mul(player.size, player.origin));
 			spritebatch_add(&game.spritebatch, &(sprite_t){
-				.pos = &player_pos,
-				.size = &(SDL_FPoint){ 1, 1 },
+				.pos = &transformed,
+				.size = &player.size,
 				.src = &_PLAYER_HEAD_SRCRECT,
-				.color = &(SDL_FColor){ 1, 1, 1, 1 },
 			});
 
 		} spritebatch_end(&game.spritebatch);

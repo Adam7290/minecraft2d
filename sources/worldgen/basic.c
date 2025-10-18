@@ -30,10 +30,12 @@ worldgen_result_t worldgen_basic(tilepos_t pos) {
 		result.bg = TILEID_STONE;
 	}
 
+	/*
 	bool cave = stb_perlin_noise3(pos.x * 0.01, pos.y * 0.01, 0, 0, 0, 0) < 0.025;
 	if (cave == true) {
 		result.fg = TILEID_NONE;
 	}
+	*/
 
 	return result;
 }

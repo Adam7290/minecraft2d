@@ -46,3 +46,20 @@ chunk_t* world_load_chunk(world_t* world, chunkpos_t chunkpos) {
 void world_unload_chunk(world_t* world, chunk_t* chunk) {
 	SDL_assert_always(hashmap_remove(&world->chunks.header, pos_to_hash(chunk->pos)) == true);
 }
+
+bool world_try_get_tile(const world_t* world, tileposf_t pos, bool fg, tileid_t* out) {
+	chunkpos_t chunkpos = tileposf_to_chunkpos(pos);
+	chunk_t* chunk = (chunk_t*)hashmap_get(&world->chunks.header, pos_to_hash(chunkpos));
+	if (chunk == NULL) {
+		return false;
+	}
+
+	localtilepos_t localpos = tilepos_to_localtilepos(tileposf_to_tilepos(pos), chunkpos);
+	if (fg == true) {
+		*out = chunk->fg_tiles[localpos.x + localpos.y * CHUNK_SIZE];
+	} else {
+		*out = chunk->bg_tiles[localpos.x + localpos.y * CHUNK_SIZE];
+	}
+
+	return true;
+}
