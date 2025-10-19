@@ -3,6 +3,14 @@
 
 #include <SDL3/SDL_rect.h>
 
+const char* TILE_DISPLAY_NAMES[TILEID_COUNT] = {
+	[TILEID_NONE]		= "Air",
+	[TILEID_STONE]		= "Stone",
+	[TILEID_DIRT]		= "Dirt",
+	[TILEID_GRASS]		= "Grass",
+	[TILEID_GLOWSTONE]	= "Glowstone",
+};
+
 const uint8_t TILE_LIGHTLEVELS[TILEID_COUNT] = {
 	[TILEID_GLOWSTONE] = LIGHTING_MAX_LEVEL, 
 };

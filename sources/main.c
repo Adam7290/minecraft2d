@@ -26,6 +26,7 @@
 #include "world/world.h"
 #include "world/player.h"
 #include "world/chunkloader.h"
+#include "tile/settings.h"
 
 static const uint8_t _ASSET_PLAYER_SPRITESHEET[] = (uint8_t[]){
 #include "assets/player.png.inc"
@@ -107,7 +108,7 @@ int main() {
 	game.player_texture = glutil_create_texture_png(sizeof(_ASSET_PLAYER_SPRITESHEET), _ASSET_PLAYER_SPRITESHEET, GL_NEAREST);
 
 	player_t player = {
-		.pos = { 0, 5 + 32 },
+		.pos = { 0, 5 },
 		.size = { 1, 2 },
 		.origin = { 0.5, 0 },
 		.walkspeed = 6,
@@ -139,7 +140,12 @@ int main() {
 		chunkloader_update(game.world, tilepos_to_chunkpos((tilepos_t){ player.pos.x, player.pos.y }), 2);
 		lighting_calculate_dirty(game.world);
 
-		SDL_Log("Pos: (%.2f, %.2f)", player.pos.x, player.pos.y);
+		{
+			tileid_t tile = TILEID_NONE;
+			world_try_get_tile(game.world, player.pos, true, &tile);
+
+			SDL_Log("Pos: (%.2f, %.2f) | Tile: %s", player.pos.x, player.pos.y, TILE_DISPLAY_NAMES[tile]);
+		}
 
 		// RENDERING //
 		glClearColor(135 / 255.0, 206 / 255.0, 235 / 255.0, 1);

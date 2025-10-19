@@ -9,7 +9,7 @@ worldgen_result_t worldgen_basic(tilepos_t pos) {
 	uint64_t white_noise_state = hash_bytes(sizeof(tilepos_t), &pos);
 	(void)white_noise_state;
 
-	int terrain_level = stb_perlin_noise3(pos.x * 0.025, 0, 0, 0, 0, 0) * 25 + 32;
+	int terrain_level = stb_perlin_noise3(pos.x * 0.025, 0, 0, 0, 0, 0) * 25;
 
 	worldgen_result_t result = (worldgen_result_t){ TILEID_STONE, TILEID_STONE };
 
