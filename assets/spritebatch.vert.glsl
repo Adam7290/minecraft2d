@@ -6,6 +6,8 @@ struct spritebatch_item_t {
 	vec4 dest;
 	vec4 src;
 	vec4 color;
+	vec2 origin;
+	float rot;
 };
 
 layout (std140) uniform BLKitems {
@@ -21,7 +23,17 @@ layout (location = 1) out vec4 OUTcolor;
 void main() {
 	spritebatch_item_t item = UNIitems[gl_InstanceID];
 
+	vec2 pos = (INvert - item.origin) * item.dest.zw;
+	if (item.rot != 0.0f) {
+		float s = sin(-item.rot);
+		float c = cos(-item.rot);
+		pos = vec2(
+			pos.x * c - pos.y * s,
+			pos.x * s + pos.y * c
+		);
+	}
+
 	OUTuv = item.src.xy + (item.src.zw * INvert);
 	OUTcolor = item.color;
-	gl_Position = UNImat * vec4(item.dest.xy + (item.dest.zw * INvert), 0.0, 1.0);
+	gl_Position = UNImat * vec4(item.dest.xy + pos, 0.0, 1.0);
 }

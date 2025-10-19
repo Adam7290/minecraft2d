@@ -13,14 +13,20 @@ typedef struct sprite_t {
 	const SDL_FPoint* size;
 	// If NULL: { 0, 0, texwidth, texheight }
 	const SDL_Rect* src;
+	// If NULL: { 0, 0 } (Bottom-Left)
+	const SDL_FPoint* origin;
 	// If NULL: { 1, 1, 1, 1 }
 	const SDL_FColor* color;
+	const float rot;
 } sprite_t;
 
 typedef struct spritebatch_item_t {
 	SDL_FRect dest;
 	SDL_FRect src;
 	SDL_FColor color;
+	SDL_FPoint origin;
+	float rot;
+	float __PAD0[1];
 } spritebatch_item_t;
 
 // Must free program with glDeleteProgram

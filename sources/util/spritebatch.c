@@ -159,6 +159,9 @@ void spritebatch_add(spritebatch_t* sb, const sprite_t* sprite) {
 		};
 	}
 
+	item->origin = sprite->origin != NULL ? *sprite->origin : (SDL_FPoint){ 0, 0 };
+	item->rot = sprite->rot;
+
 	item->color = sprite->color != NULL ? *sprite->color : (SDL_FColor){ 1, 1, 1, 1 };
 
 	if (sb->sprite_count >= SPRITEBATCH_BUFFER_SIZE) {
