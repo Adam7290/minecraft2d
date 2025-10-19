@@ -1,5 +1,6 @@
 #include "spritebatch.h"
 #include "glutil.h"
+#include "misc.h"
 
 #include <SDL3/SDL_log.h>
 #include <SDL3/SDL_rect.h>
@@ -160,7 +161,7 @@ void spritebatch_add(spritebatch_t* sb, const sprite_t* sprite) {
 	}
 
 	item->origin = sprite->origin != NULL ? *sprite->origin : (SDL_FPoint){ 0, 0 };
-	item->rot = sprite->rot;
+	item->rot = util_deg2rad(sprite->rot);
 
 	item->color = sprite->color != NULL ? *sprite->color : (SDL_FColor){ 1, 1, 1, 1 };
 
