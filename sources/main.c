@@ -42,6 +42,7 @@ typedef struct humanoid_sprite_rects_t {
 	} SIDE[HUMANOID_SIDE_COUNT];
 } humanoid_sprite_rects_t;
 
+// TODO: Finish left side rects
 static const humanoid_sprite_rects_t PLAYER_SPRITES = {
 	.SIDE[HUMANOID_SIDE_RIGHT] = {
 		.HEAD = { 0, 48, 8, 8 },
@@ -106,7 +107,7 @@ int main() {
 	game.player_texture = glutil_create_texture_png(sizeof(_ASSET_PLAYER_SPRITESHEET), _ASSET_PLAYER_SPRITESHEET, GL_NEAREST);
 
 	player_t player = {
-		.pos = { 0, 5 },
+		.pos = { 0, 5 + 32 },
 		.size = { 1, 2 },
 		.origin = { 0.5, 0 },
 		.walkspeed = 6,
@@ -137,6 +138,8 @@ int main() {
 		player_update(&player, game.world, &game.time, &inputframe);
 		chunkloader_update(game.world, tilepos_to_chunkpos((tilepos_t){ player.pos.x, player.pos.y }), 2);
 		lighting_calculate_dirty(game.world);
+
+		SDL_Log("Pos: (%.2f, %.2f)", player.pos.x, player.pos.y);
 
 		// RENDERING //
 		glClearColor(135 / 255.0, 206 / 255.0, 235 / 255.0, 1);

@@ -2,7 +2,7 @@
 #include "pos.h"
 #include "direction.h"
 #include "lighting.h"
-#include "worldgen/worldgen.h"
+#include "worldgen/basic.h"
 #include <SDL3/SDL_assert.h>
 
 chunk_t* world_load_chunk(world_t* world, chunkpos_t chunkpos) {
