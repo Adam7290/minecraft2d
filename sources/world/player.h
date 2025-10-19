@@ -11,11 +11,20 @@ typedef struct inputframe_t {
 	bool jump : 1;
 } inputframe_t;
 
+typedef enum humanoid_side_t {
+	HUMANOID_SIDE_RIGHT,
+	HUMANOID_SIDE_LEFT,
+	HUMANOID_SIDE_COUNT,
+} humanoid_side_t;
+
 typedef struct player_t {
 	tileposf_t pos;
 	SDL_FPoint size;
 	SDL_FPoint origin;
 	float walkspeed;
+	humanoid_side_t direction;
+
+	struct { float timer; float rotation; } armswing;
 
 	struct {
 		float walkvel;
@@ -26,3 +35,4 @@ typedef struct player_t {
 void inputframe_get(inputframe_t* input, const bool* keyboard);
 void player_physical_move(player_t* player, const world_t* world, tileposf_t dir);
 void player_update(player_t* player, const world_t* world, const gametime_t* time, const inputframe_t* inputs);
+void player_update_armswing(player_t* player, const gametime_t* time);

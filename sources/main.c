@@ -1,5 +1,6 @@
 #include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_log.h>
+#include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_surface.h>
 #include <stddef.h>
 #include <stdlib.h>
@@ -28,8 +29,37 @@
 
 static const uint8_t _ASSET_PLAYER_SPRITESHEET[] = (uint8_t[]){
 #include "assets/player.png.inc"
-}; static const SDL_Rect _PLAYER_HEAD_SRCRECT = { 8, 48, 8, 8 };
+}; 
 
+typedef struct humanoid_sprite_rects_t {
+	const struct {
+		const SDL_Rect HEAD;
+		const SDL_Rect TORSO;
+		const SDL_Rect OUTSIDE_ARM;
+		const SDL_Rect INSIDE_ARM;
+		const SDL_Rect OUTSIDE_LEG;
+		const SDL_Rect INSIDE_LEG;
+	} SIDE[HUMANOID_SIDE_COUNT];
+} humanoid_sprite_rects_t;
+
+static const humanoid_sprite_rects_t PLAYER_SPRITES = {
+	.SIDE[HUMANOID_SIDE_RIGHT] = {
+		.HEAD = { 0, 48, 8, 8 },
+		.TORSO = { 16, 32, 4, 12 },
+		.OUTSIDE_ARM = { 40, 32, 4, 12 },
+		.INSIDE_ARM = { 40, 0, 4, 12 },
+		.OUTSIDE_LEG = { 0, 32, 4, 12 },
+		.INSIDE_LEG = { 24, 0, 4, 12 },
+	},
+	.SIDE[HUMANOID_SIDE_LEFT] = {
+		.HEAD = { 16, 48, 8, 8 },
+		.TORSO = { 16, 32, 4, 12 },
+		.OUTSIDE_ARM = { 40, 32, 4, 12 },
+		.INSIDE_ARM = { 40, 0, 4, 12 },
+		.OUTSIDE_LEG = { 16, 0, 4, 12 },
+		.INSIDE_LEG = { 24, 0, 4, 12 },
+	},
+};
 
 struct {
 	SDL_Window* window;
@@ -77,9 +107,9 @@ int main() {
 
 	player_t player = {
 		.pos = { 0, 5 },
-		.size = { 1, 1 },
+		.size = { 1, 2 },
 		.origin = { 0.5, 0 },
-		.walkspeed = 16,
+		.walkspeed = 6,
 	};
 
 	bool should_close = false;
@@ -135,11 +165,63 @@ int main() {
 			.tex = game.player_texture
 		}); {
 
-			tileposf_t transformed = tileposf_sub(player.pos, tileposf_mul(player.size, player.origin));
+			const SDL_FPoint HEAD_SIZE = { 8.0 / 16.0, 8.0 / 16.0 };
+			const SDL_FPoint TORSO_SIZE = { 4.0 / 16.0, 12.0 / 16.0 };
+			const SDL_FPoint ARM_SIZE = TORSO_SIZE;
+			const SDL_FPoint LEG_SIZE = TORSO_SIZE;
+
+			humanoid_side_t dir = player.direction;
+
+			// INSIDE ARM 
 			spritebatch_add(&game.spritebatch, &(sprite_t){
-				.pos = &transformed,
-				.size = &player.size,
-				.src = &_PLAYER_HEAD_SRCRECT,
+				.pos = &(SDL_FPoint){ player.pos.x, player.pos.y + 2 - HEAD_SIZE.y },
+				.size = &TORSO_SIZE,
+				.origin = &(SDL_FPoint){ 0.5, 1 },
+				.src = &PLAYER_SPRITES.SIDE[dir].INSIDE_ARM,
+				.rot = -player.armswing.rotation,
+			});
+
+			// INSIDE LEG 
+			spritebatch_add(&game.spritebatch, &(sprite_t){
+				.pos = &(SDL_FPoint){ player.pos.x, player.pos.y + 2 - HEAD_SIZE.y - TORSO_SIZE.y },
+				.size = &TORSO_SIZE,
+				.origin = &(SDL_FPoint){ 0.5, 1 },
+				.src = &PLAYER_SPRITES.SIDE[dir].INSIDE_LEG,
+				.rot = -player.armswing.rotation,
+			});
+			
+			// TORSO 
+			spritebatch_add(&game.spritebatch, &(sprite_t){
+				.pos = &(SDL_FPoint){ player.pos.x, player.pos.y + 2 - HEAD_SIZE.y },
+				.size = &TORSO_SIZE,
+				.origin = &(SDL_FPoint){ 0.5, 1 },
+				.src = &PLAYER_SPRITES.SIDE[dir].TORSO,
+			});
+
+			// OUTSIDE ARM 
+			spritebatch_add(&game.spritebatch, &(sprite_t){
+				.pos = &(SDL_FPoint){ player.pos.x, player.pos.y + 2 - HEAD_SIZE.y },
+				.size = &TORSO_SIZE,
+				.origin = &(SDL_FPoint){ 0.5, 1 },
+				.src = &PLAYER_SPRITES.SIDE[dir].OUTSIDE_ARM,
+				.rot = player.armswing.rotation,
+			});
+
+			// OUTSIDE LEG 
+			spritebatch_add(&game.spritebatch, &(sprite_t){
+				.pos = &(SDL_FPoint){ player.pos.x, player.pos.y + 2 - HEAD_SIZE.y - TORSO_SIZE.y },
+				.size = &TORSO_SIZE,
+				.origin = &(SDL_FPoint){ 0.5, 1 },
+				.src = &PLAYER_SPRITES.SIDE[dir].OUTSIDE_LEG,
+				.rot = player.armswing.rotation,
+			});
+
+			// HEAD
+			spritebatch_add(&game.spritebatch, &(sprite_t){
+				.pos = &(SDL_FPoint){ player.pos.x, player.pos.y + 2 },
+				.size = &HEAD_SIZE,
+				.origin = &(SDL_FPoint){ 0.5, 1 },
+				.src = &PLAYER_SPRITES.SIDE[dir].HEAD,
 			});
 
 		} spritebatch_end(&game.spritebatch);

@@ -2,7 +2,9 @@
 #include "util/gametime.h"
 #include "util/misc.h"
 #include "world/world.h"
+
 #include <SDL3/SDL_keyboard.h>
+#include <SDL3/SDL_log.h>
 
 void inputframe_get(inputframe_t* input, const bool* keyboard) {
 	input->left = keyboard[SDL_SCANCODE_A];
@@ -52,6 +54,7 @@ void player_physical_move(player_t* player, const world_t* world, tileposf_t dir
 }
 
 const float GRAVITY = -12;
+const float LERP_EPSILON = 0.1;
 void player_update(player_t* player, const world_t* world, const gametime_t* time, const inputframe_t* inputs) {
 	// Check if on ground
 	const float margin = 0.1;
@@ -66,9 +69,9 @@ void player_update(player_t* player, const world_t* world, const gametime_t* tim
 	const float gravdecel = 20;
 	if (onground == false) {
 		if (player->physics.gravvel > 1) {
-			player->physics.gravvel = util_lerp(player->physics.gravvel, 0, gravdecel * time->delta);
+			player->physics.gravvel = util_fuzzylerp(player->physics.gravvel, 0, gravdecel * time->delta, LERP_EPSILON);
 		} else {
-			player->physics.gravvel = util_lerp(player->physics.gravvel, GRAVITY, gravaccel * time->delta);
+			player->physics.gravvel = util_fuzzylerp(player->physics.gravvel, GRAVITY, gravaccel * time->delta, LERP_EPSILON);
 		}
 	} else {
 		player->physics.gravvel = 0;
@@ -86,11 +89,13 @@ void player_update(player_t* player, const world_t* world, const gametime_t* tim
 	const float airwalkaccel = walkaccel * 0.25;
 	const float airwalkdeccel = walkdeccel * 0.25;
 	if (inputs->left == true) {
-		player->physics.walkvel = util_lerp(player->physics.walkvel, -player->walkspeed, (onground ? walkaccel : airwalkaccel) * time->delta);
+		player->physics.walkvel = util_fuzzylerp(player->physics.walkvel, -player->walkspeed, (onground ? walkaccel : airwalkaccel) * time->delta, LERP_EPSILON);
+		player->direction = HUMANOID_SIDE_LEFT;
 	} else if (inputs->right == true) {
-		player->physics.walkvel = util_lerp(player->physics.walkvel, player->walkspeed, (onground ? walkaccel : airwalkaccel) * time->delta);
+		player->physics.walkvel = util_fuzzylerp(player->physics.walkvel, player->walkspeed, (onground ? walkaccel : airwalkaccel) * time->delta, LERP_EPSILON);
+		player->direction = HUMANOID_SIDE_RIGHT;
 	} else {
-		player->physics.walkvel = util_lerp(player->physics.walkvel, 0, (onground ? walkdeccel : airwalkdeccel) * time->delta);
+		player->physics.walkvel = util_fuzzylerp(player->physics.walkvel, 0, (onground ? walkdeccel : airwalkdeccel) * time->delta, LERP_EPSILON);
 	}
 
 
@@ -99,4 +104,18 @@ void player_update(player_t* player, const world_t* world, const gametime_t* tim
 		player->physics.gravvel,
 	};
 	player_physical_move(player, world, tileposf_mul(velocity, (tileposf_t){ time->delta, time->delta })); 
+
+	player_update_armswing(player, time);
+}
+
+void player_update_armswing(player_t* player, const gametime_t* time) {
+	const float STOP_SWING_SPEED = 20;
+
+	if (player->physics.walkvel != 0) {
+		player->armswing.rotation = SDL_sinf(player->armswing.timer) * 45;
+		player->armswing.timer += time->delta * player->walkspeed * 2;
+	} else {
+		player->armswing.timer = 0;
+		player->armswing.rotation = util_fuzzylerp(player->armswing.rotation, 0, time->delta * STOP_SWING_SPEED, 0.1);
+	}
 }
