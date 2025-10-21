@@ -4,7 +4,7 @@
 LIBRARIES := sdl3 sdl3-image glew
 
 CFLAGS := -g -Wall -std=c99 -I./ -I./sources `pkg-config --cflags $(LIBRARIES)`
-LDFLAGS := `pkg-config --libs $(LIBRARIES)`
+LDFLAGS := -lm `pkg-config --libs $(LIBRARIES)`
 
 PROJECT := minecraft2d
 BINARY := ${PROJECT}

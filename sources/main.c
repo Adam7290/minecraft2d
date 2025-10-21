@@ -14,7 +14,21 @@
 #include <SDL3/SDL_rect.h>
 #include <SDL3/SDL_pixels.h>
 #include <SDL3/SDL_iostream.h>
+#include <SDL3/SDL_stdinc.h>
 #include <SDL3_image/SDL_image.h>
+
+#define NK_INCLUDE_STANDARD_IO
+#define NK_INCLUDE_STANDARD_VARARGS
+#define NK_INCLUDE_DEFAULT_ALLOCATOR
+#define NK_INCLUDE_VERTEX_BUFFER_OUTPUT
+#define NK_TRUETYPE_IMPLEMENTATION
+#define NK_INCLUDE_FONT_BAKING
+#define NK_INCLUDE_DEFAULT_FONT
+#define NK_IMPLEMENTATION
+#include <external/nuklear/nuklear.h>
+
+#define NK_SDL3_GL3_IMPLEMENTATION
+#include <external/nuklear/demo/sdl3_opengl3_opengles3/nuklear_sdl3_ogl3.h>
 
 #include "render/chunk_renderer.h"
 #include "util/mat.h"
@@ -69,11 +83,27 @@ struct {
 	spritebatch_t spritebatch;
 	chunk_renderer_t chunk_renderer;
 
+	struct nk_context* nkctx;
+
 	gametime_t time;
 	world_t* world;
 
 	GLuint player_texture;
 } game;
+
+void dbgmenu_render(bool* open, struct nk_context* nkctx) {
+	static const nk_flags NK_FLAGS = NK_WINDOW_SCALABLE | NK_WINDOW_TITLE | NK_WINDOW_CLOSABLE | NK_WINDOW_MOVABLE | NK_WINDOW_BORDER;
+
+	if (*open == true) {
+		if (nk_begin(nkctx, "Debug Menu", (struct nk_rect){ 0, 0, 250, 250 }, NK_FLAGS) == true) {
+			nk_layout_row_static(nkctx, 30, 80, 1);
+			nk_labelf(nkctx, NK_TEXT_LEFT, "Test");
+		} else {
+			*open = false;
+		}
+		nk_end(nkctx);
+	}
+}
 
 int main() {
 	memset(&game, 0, sizeof(game));
@@ -99,6 +129,12 @@ int main() {
 	glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
 	glDebugMessageCallback((GLDEBUGPROC)glutil_debug_callback, NULL);
 
+	game.nkctx = nk_sdl_init(game.window);
+	{ struct nk_font_atlas* atlas;
+		nk_sdl_font_stash_begin(&atlas);
+		nk_sdl_font_stash_end();
+	}
+	
 	spritebatch_init(&game.spritebatch);
 	chunk_renderer_init(&game.chunk_renderer);
 
@@ -117,6 +153,7 @@ int main() {
 	bool should_close = false;
 	while (should_close == false) {
 		// POLL SDL EVENTS //
+		nk_input_begin(game.nkctx);
 		{ SDL_Event e; while (SDL_PollEvent(&e) == true) {
 			switch (e.type) {
 			case SDL_EVENT_QUIT:
@@ -130,7 +167,11 @@ int main() {
 					break;
 				}
 			}
+
+			nk_sdl_handle_event(&e);
 		}}
+		nk_sdl_handle_grab();
+		nk_input_end(game.nkctx);
 
 		inputframe_t inputframe; inputframe_get(&inputframe, SDL_GetKeyboardState(NULL));
 
@@ -235,10 +276,16 @@ int main() {
 
 		} spritebatch_end(&game.spritebatch);
 
+		static bool dbgmenu_open = true;
+		dbgmenu_render(&dbgmenu_open, game.nkctx);
+		nk_sdl_render(NK_ANTI_ALIASING_ON, 512 * 1024, 128 * 1024);
+
 		SDL_GL_SwapWindow(game.window);
 	}
 
 	free(game.world);
+
+	nk_sdl_shutdown();
 
 	spritebatch_destroy(&game.spritebatch);
 	chunk_renderer_destroy(&game.chunk_renderer);

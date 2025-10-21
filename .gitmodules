@@ -1,6 +1,7 @@
 [submodule "external/stb"]
 	path = external/stb
 	url = https://github.com/nothings/stb.git
-[submodule "external/Nuklear"]
-	path = external/Nuklear
-	url = https://github.com/Immediate-Mode-UI/Nuklear.git
+[submodule "external/nuklear"]
+	path = external/nuklear
+	url = https://github.com/vsaint1/Nuklear
+	branch = sdl3-opengl-opengles
