@@ -35,7 +35,7 @@ bool world_init(world_t** worldptr) {
 	world->player = malloc(sizeof(player_t));
 	*world->player = (player_t){
 		.pos = { 0, 5 },
-		.size = { 1, 2 },
+		.hitbox_size = { 0.25, 2 },
 		.origin = { 0.5, 0 },
 		.walkspeed = 6,
 	};

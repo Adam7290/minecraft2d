@@ -17,11 +17,12 @@ void inputframe_get(inputframe_t* input, const bool* keyboard) {
 void player_physical_move(player_t* player, const world_t* world, tileposf_t dir) {
 	tileposf_t new_pos = tileposf_add(player->pos, dir);
 
-	tileposf_t bottomleft = tileposf_sub(player->pos, player->origin);
+	tileposf_t normorigin = tileposf_mul(player->origin, player->hitbox_size);
+	tileposf_t bottomleft = tileposf_sub(player->pos, normorigin);
 	float left = bottomleft.x;
-	float right = left + player->size.x;
+	float right = left + player->hitbox_size.x;
 	float bottom = bottomleft.y;
-	float top = bottomleft.y + player->size.y;
+	float top = bottomleft.y + player->hitbox_size.y;
 	tileposf_t bottomright = { right, bottom };
 	tileposf_t topright = { right, top };
 	tileposf_t topleft = { left, top };
@@ -30,11 +31,11 @@ void player_physical_move(player_t* player, const world_t* world, tileposf_t dir
 	if (dir.y != 0) {
 		if (dir.y > 0) {
 			if (world_is_solid_tile(world, (tileposf_t){ topleft.x + margin, topleft.y + dir.y}) == true || world_is_solid_tile(world, (tileposf_t){ topright.x - margin, topright.y + dir.y} ) == true) {
-				new_pos.y = SDL_floorf(new_pos.y) + player->origin.y;
+				new_pos.y = SDL_floorf(top + dir.y) + normorigin.y;
 			}
 		} else {
 			if (world_is_solid_tile(world, (tileposf_t){ bottomleft.x + margin, bottomleft.y + dir.y}) == true || world_is_solid_tile(world, (tileposf_t){ bottomright.x - margin, bottomright.y + dir.y} ) == true) {
-				new_pos.y = SDL_ceilf(new_pos.y) - player->origin.y;
+				new_pos.y = SDL_ceilf(bottom + dir.y) - normorigin.y;
 			}
 		}
 	} 
@@ -42,11 +43,11 @@ void player_physical_move(player_t* player, const world_t* world, tileposf_t dir
 	if (dir.x != 0) {
 		if (dir.x > 0) {
 			if (world_is_solid_tile(world, (tileposf_t){ bottomright.x + dir.x, bottomright.y + margin }) == true || world_is_solid_tile(world, (tileposf_t){ topright.x - dir.x, topright.y - margin}) == true) {
-				new_pos.x = SDL_floorf(new_pos.x) + player->origin.x;
+				new_pos.x = SDL_floorf(right + dir.x) - normorigin.x;
 			}
 		} else {
 			if (world_is_solid_tile(world, (tileposf_t){ bottomleft.x + dir.x, bottomleft.y + margin }) == true || world_is_solid_tile(world, (tileposf_t){ topleft.x - dir.x, topleft.y - margin}) == true) {
-				new_pos.x = SDL_ceilf(new_pos.x) - player->origin.x;
+				new_pos.x = SDL_ceilf(left + dir.x) + normorigin.x;
 			}
 		}
 	}
@@ -63,7 +64,7 @@ void player_update(player_t* player, const world_t* world, const gametime_t* tim
 	const float checkdist = 0.001;
 	bool onground; {
 		tileposf_t origin = tileposf_sub(player->pos, player->origin);
-		onground = world_is_solid_tile(world, (tileposf_t){ origin.x + margin, origin.y - checkdist }) == true || world_is_solid_tile(world, (tileposf_t){ origin.x + player->size.x - margin, origin.y - checkdist }) == true;
+		onground = world_is_solid_tile(world, (tileposf_t){ origin.x + margin, origin.y - checkdist }) == true || world_is_solid_tile(world, (tileposf_t){ origin.x + player->hitbox_size.x - margin, origin.y - checkdist }) == true;
 	}
 
 	// Do gravity

@@ -21,7 +21,7 @@ typedef enum humanoid_side_t {
 
 typedef struct player_t {
 	tileposf_t pos;
-	SDL_FPoint size;
+	SDL_FPoint hitbox_size;
 	SDL_FPoint origin;
 	float walkspeed;
 	humanoid_side_t direction;
