@@ -35,7 +35,8 @@ typedef struct player_t {
 } player_t;
 
 void inputframe_get(inputframe_t* input, const bool* keyboard);
-void player_physical_move(player_t* player, const world_t* world, tileposf_t dir);
+// Returns the distance the player actually moved
+tileposf_t player_physical_move(player_t* player, const world_t* world, tileposf_t dir);
 void player_update(player_t* player, const world_t* world, const gametime_t* time, const inputframe_t* inputs);
-void player_update_armswing(player_t* player, const gametime_t* time);
+void player_update_armswing(player_t* player, const gametime_t* time, float walkamount);
 void player_render(player_t* player, spritebatch_t* sb, unsigned int skintex, const mat_t* mat);

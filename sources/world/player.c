@@ -14,7 +14,7 @@ void inputframe_get(inputframe_t* input, const bool* keyboard) {
 	input->jump = keyboard[SDL_SCANCODE_SPACE];
 }
 
-void player_physical_move(player_t* player, const world_t* world, tileposf_t dir) {
+tileposf_t player_physical_move(player_t* player, const world_t* world, tileposf_t dir) {
 	tileposf_t new_pos = tileposf_add(player->pos, dir);
 
 	tileposf_t normorigin = tileposf_mul(player->origin, player->hitbox_size);
@@ -52,8 +52,9 @@ void player_physical_move(player_t* player, const world_t* world, tileposf_t dir
 		}
 	}
 
+	tileposf_t difference = tileposf_sub(new_pos, player->pos);
 	player->pos = new_pos;
-	return;
+	return difference;
 }
 
 const float GRAVITY = -12;
@@ -101,21 +102,21 @@ void player_update(player_t* player, const world_t* world, const gametime_t* tim
 		player->physics.walkvel = util_fuzzylerp(player->physics.walkvel, 0, (onground ? walkdeccel : airwalkdeccel) * time->delta, LERP_EPSILON);
 	}
 
-
 	tileposf_t velocity = {
-		player->physics.walkvel,
-		player->physics.gravvel,
+		player->physics.walkvel * time->delta,
+		player->physics.gravvel * time->delta,
 	};
-	player_physical_move(player, world, tileposf_mul(velocity, (tileposf_t){ time->delta, time->delta })); 
+	float actual_walk_amount = player_physical_move(player, world, velocity).x;
 
-	player_update_armswing(player, time);
+	player_update_armswing(player, time, actual_walk_amount);
 }
 
-void player_update_armswing(player_t* player, const gametime_t* time) {
+void player_update_armswing(player_t* player, const gametime_t* time, float walkamount) {
 	const float STOP_SWING_SPEED = 20;
+	const float SWING_RANGE = 33;
 
-	if (player->physics.walkvel != 0) {
-		player->armswing.rotation = SDL_sinf(player->armswing.timer) * 45;
+	if (walkamount != 0) {
+		player->armswing.rotation = SDL_sinf(player->armswing.timer) * SWING_RANGE;
 		player->armswing.timer += time->delta * player->walkspeed * 2;
 	} else {
 		player->armswing.timer = 0;
