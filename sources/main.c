@@ -4,7 +4,6 @@
 #include <SDL3/SDL_surface.h>
 #include <stddef.h>
 #include <stdlib.h>
-#include <float.h>
 
 #include <GL/glew.h>
 
@@ -18,18 +17,7 @@
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3_image/SDL_image.h>
 
-#define NK_INCLUDE_STANDARD_IO
-#define NK_INCLUDE_STANDARD_VARARGS
-#define NK_INCLUDE_DEFAULT_ALLOCATOR
-#define NK_INCLUDE_VERTEX_BUFFER_OUTPUT
-#define NK_TRUETYPE_IMPLEMENTATION
-#define NK_INCLUDE_FONT_BAKING
-#define NK_INCLUDE_DEFAULT_FONT
-#define NK_IMPLEMENTATION
-#include <external/nuklear/nuklear.h>
-
-#define NK_SDL3_GL3_IMPLEMENTATION
-#include <external/nuklear/demo/sdl3_opengl3_opengles3/nuklear_sdl3_ogl3.h>
+#include <external/nuklear.h>
 
 #include "render/chunk_renderer.h"
 #include "util/mat.h"
@@ -41,7 +29,7 @@
 #include "world/world.h"
 #include "world/player.h"
 #include "world/chunkloader.h"
-#include "tile/settings.h"
+#include "debug/dbgmenu.h"
 
 static const uint8_t _ASSET_PLAYER_SPRITESHEET[] = (uint8_t[]){
 #include "assets/player.png.inc"
@@ -91,29 +79,6 @@ struct {
 
 	GLuint player_texture;
 } game;
-
-void dbgmenu_render(bool* open, struct nk_context* nkctx, player_t* player) {
-	static const nk_flags NK_FLAGS = NK_WINDOW_SCALABLE | NK_WINDOW_TITLE | NK_WINDOW_CLOSABLE | NK_WINDOW_MOVABLE | NK_WINDOW_BORDER;
-
-	if (*open == true) {
-		if (nk_begin(nkctx, "Debug Menu", (struct nk_rect){ 0, 0, 250, 250 }, NK_FLAGS) == true) {
-			if (nk_tree_push(nkctx, NK_TREE_TAB, "Player", NK_MINIMIZED)) {
-				if (player != NULL) {
-					nk_layout_row_dynamic(nkctx, 0, 3);
-					nk_label(nkctx, "Player Pos:", NK_TEXT_LEFT);
-					nk_property_float(nkctx, "#", FLT_MIN, &player->pos.x, FLT_MAX, 1, 1);
-					nk_property_float(nkctx, "#", FLT_MIN, &player->pos.y, FLT_MAX, 1, 1);
-				} else {
-					nk_label(nkctx, "No player", NK_TEXT_LEFT);
-				}
-				nk_tree_pop(nkctx);
-			}
-		} else {
-			*open = false;
-		}
-		nk_end(nkctx);
-	}
-}
 
 int main() {
 	memset(&game, 0, sizeof(game));

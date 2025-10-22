@@ -11,6 +11,7 @@ BINARY := ${PROJECT}
 
 SOURCES := \
 	main.c \
+	libimpls.c \
 	util/hash.c \
 	util/hashmap.c \
 	util/gametime.c \
@@ -26,7 +27,8 @@ SOURCES := \
 	world/chunkloader.c \
 	world/player.c \
 	worldgen/basic.c \
-	tile/settings.c
+	tile/settings.c \
+	debug/dbgmenu.c
 
 ASSETS := \
 	tiles.png \

@@ -2,8 +2,7 @@
 #include "util/hash.h"
 #include <SDL3/SDL_stdinc.h>
 
-#define STB_PERLIN_IMPLEMENTATION
-#include "external/stb/stb_perlin.h"
+#include <external/stb/stb_perlin.h>
 
 worldgen_result_t worldgen_basic(tilepos_t pos) {
 	uint64_t white_noise_state = hash_bytes(sizeof(tilepos_t), &pos);
