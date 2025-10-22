@@ -4,6 +4,7 @@
 #include <SDL3/SDL_surface.h>
 #include <stddef.h>
 #include <stdlib.h>
+#include <float.h>
 
 #include <GL/glew.h>
 
@@ -91,13 +92,22 @@ struct {
 	GLuint player_texture;
 } game;
 
-void dbgmenu_render(bool* open, struct nk_context* nkctx) {
+void dbgmenu_render(bool* open, struct nk_context* nkctx, player_t* player) {
 	static const nk_flags NK_FLAGS = NK_WINDOW_SCALABLE | NK_WINDOW_TITLE | NK_WINDOW_CLOSABLE | NK_WINDOW_MOVABLE | NK_WINDOW_BORDER;
 
 	if (*open == true) {
 		if (nk_begin(nkctx, "Debug Menu", (struct nk_rect){ 0, 0, 250, 250 }, NK_FLAGS) == true) {
-			nk_layout_row_static(nkctx, 30, 80, 1);
-			nk_labelf(nkctx, NK_TEXT_LEFT, "Test");
+			if (nk_tree_push(nkctx, NK_TREE_TAB, "Player", NK_MINIMIZED)) {
+				if (player != NULL) {
+					nk_layout_row_dynamic(nkctx, 0, 3);
+					nk_label(nkctx, "Player Pos:", NK_TEXT_LEFT);
+					nk_property_float(nkctx, "#", FLT_MIN, &player->pos.x, FLT_MAX, 1, 1);
+					nk_property_float(nkctx, "#", FLT_MIN, &player->pos.y, FLT_MAX, 1, 1);
+				} else {
+					nk_label(nkctx, "No player", NK_TEXT_LEFT);
+				}
+				nk_tree_pop(nkctx);
+			}
 		} else {
 			*open = false;
 		}
@@ -180,13 +190,6 @@ int main() {
 		player_update(&player, game.world, &game.time, &inputframe);
 		chunkloader_update(game.world, tilepos_to_chunkpos((tilepos_t){ player.pos.x, player.pos.y }), 2);
 		lighting_calculate_dirty(game.world);
-
-		{
-			tileid_t tile = TILEID_NONE;
-			world_try_get_tile(game.world, player.pos, true, &tile);
-
-			SDL_Log("Pos: (%.2f, %.2f) | Tile: %s", player.pos.x, player.pos.y, TILE_DISPLAY_NAMES[tile]);
-		}
 
 		// RENDERING //
 		glClearColor(135 / 255.0, 206 / 255.0, 235 / 255.0, 1);
@@ -277,7 +280,7 @@ int main() {
 		} spritebatch_end(&game.spritebatch);
 
 		static bool dbgmenu_open = true;
-		dbgmenu_render(&dbgmenu_open, game.nkctx);
+		dbgmenu_render(&dbgmenu_open, game.nkctx, &player);
 		nk_sdl_render(NK_ANTI_ALIASING_ON, 512 * 1024, 128 * 1024);
 
 		SDL_GL_SwapWindow(game.window);
