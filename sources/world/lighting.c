@@ -2,7 +2,7 @@
 #include "world/world.h"
 #include "world/constants.h"
 #include "world/pos.h"
-#include "tile/settings.h"
+#include "world/tile.h"
 
 #include <SDL3/SDL_assert.h>
 #include <SDL3/SDL_stdinc.h>

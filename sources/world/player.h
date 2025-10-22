@@ -4,6 +4,8 @@
 
 typedef struct world_t world_t;
 typedef struct gametime_t gametime_t;
+typedef struct spritebatch_t spritebatch_t;
+typedef struct mat_t mat_t;
 
 typedef struct inputframe_t {
 	bool left: 1;
@@ -36,3 +38,4 @@ void inputframe_get(inputframe_t* input, const bool* keyboard);
 void player_physical_move(player_t* player, const world_t* world, tileposf_t dir);
 void player_update(player_t* player, const world_t* world, const gametime_t* time, const inputframe_t* inputs);
 void player_update_armswing(player_t* player, const gametime_t* time);
+void player_render(player_t* player, spritebatch_t* sb, unsigned int skintex, const mat_t* mat);

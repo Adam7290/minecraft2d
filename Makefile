@@ -12,6 +12,7 @@ BINARY := ${PROJECT}
 SOURCES := \
 	main.c \
 	libimpls.c \
+	assets.c \
 	util/hash.c \
 	util/hashmap.c \
 	util/gametime.c \
@@ -20,14 +21,13 @@ SOURCES := \
 	util/spritebatch.c \
 	util/mat.c \
 	util/misc.c \
-	render/chunk_renderer.c \
 	world/world.c \
 	world/lighting.c \
 	world/pos.c \
 	world/chunkloader.c \
 	world/player.c \
 	worldgen/basic.c \
-	tile/settings.c \
+	world/tile.c \
 	debug/dbgmenu.c
 
 ASSETS := \
@@ -54,11 +54,13 @@ debug: ${BINARY}
 %.png.inc: %.png
 	@echo Building $@...
 	cat $< | xxd -i > $@
+	@rm -f sources/assets.o
 
 %.glsl.inc: %.glsl
 	@echo Building $@...
 	cat $< | xxd -i > $@
 	echo ", 0x00" >> $@
+	@rm -f sources/assets.o
 
 %.o: %.c
 	@echo Building $@...

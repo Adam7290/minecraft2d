@@ -1,7 +1,5 @@
-#include "settings.h"
-#include "world/constants.h"
-
-#include <SDL3/SDL_rect.h>
+#include "tile.h"
+#include "constants.h"
 
 const char* TILE_DISPLAY_NAMES[TILEID_COUNT] = {
 	[TILEID_NONE]		= "Air",

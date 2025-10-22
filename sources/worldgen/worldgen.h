@@ -1,6 +1,6 @@
 #pragma once
 
-#include "tile/tileid.h"
+#include "world/tile.h"
 
 typedef struct worldgen_result_t {
 	tileid_t fg;
