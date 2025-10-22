@@ -24,6 +24,7 @@ typedef struct player_t {
 	SDL_FPoint hitbox_size;
 	SDL_FPoint origin;
 	float walkspeed;
+	float jumppower;
 	humanoid_side_t direction;
 
 	struct { float timer; float rotation; } armswing;

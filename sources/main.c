@@ -37,6 +37,8 @@ struct {
 
 	gametime_t time;
 	world_t* world;
+
+	bool dbgmenu_open;
 } game;
 
 int main() {
@@ -115,8 +117,7 @@ int main() {
 
 		world_render(game.world, &game.spritebatch, &proj);
 
-		static bool dbgmenu_open = true;
-		dbgmenu_render(&dbgmenu_open, game.nkctx, game.world->player);
+		dbgmenu_render(&game.dbgmenu_open, SDL_GetKeyboardState(NULL), game.nkctx, game.world);
 		nk_sdl_render(NK_ANTI_ALIASING_ON, 512 * 1024, 128 * 1024);
 
 		SDL_GL_SwapWindow(game.window);

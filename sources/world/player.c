@@ -82,9 +82,8 @@ void player_update(player_t* player, const world_t* world, const gametime_t* tim
 	}
 
 	// Do jump
-	const float jumppower = 30;
 	if (onground == true && inputs->jump == true) {
-		player->physics.gravvel = jumppower;
+		player->physics.gravvel = player->jumppower;
 	}
 
 	// Process left right inputs

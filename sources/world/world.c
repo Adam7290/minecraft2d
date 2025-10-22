@@ -38,6 +38,7 @@ bool world_init(world_t** worldptr) {
 		.hitbox_size = { 0.5, 2 },
 		.origin = { 0.5, 0 },
 		.walkspeed = 6,
+		.jumppower = 25, 
 	};
 
 	return true;
