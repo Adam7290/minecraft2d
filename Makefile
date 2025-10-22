@@ -42,6 +42,9 @@ COMPILED_SOURCES := ${SOURCES:.c=.o}
 ASSETS := $(addprefix assets/,${ASSETS})
 COMPILED_ASSETS := $(addsuffix .inc,${ASSETS})
 
+FILES_TO_CLEANUP := ${BINARY} ${COMPILED_SOURCES} ${COMPILED_SHADERS} ${COMPILED_ASSETS} compile_commands.json
+FOLDERS_TO_CLEANUP := .cache
+
 all: ${BINARY} compile_commands.json
 run: ${BINARY}
 	@echo Running ${BINARY}...
@@ -75,6 +78,7 @@ compile_commands.json:
 	compiledb -n make
 
 clean: 
-	rm -f ${BINARY} ${COMPILED_SOURCES} ${COMPILED_SHADERS} ${COMPILED_ASSETS} compile_commands.json
-	rm -rf .cache 
+	@echo Deleting ${FILES_TO_CLEANUP} ${FOLDERS_TO_CLEANUP}
+	rm -f ${FILES_TO_CLEANUP}
+	rm -rf ${FOLDERS_TO_CLEANUP}
 
