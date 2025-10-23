@@ -35,6 +35,10 @@ void dbgmenu_render(bool* open, const bool* keyboard_keys, struct nk_context* nk
 						nk_layout_row_dynamic(nkctx, 0, 1);
 						nk_labelf(nkctx, NK_TEXT_LEFT, "Chunk Pos: (%i, %i)", chunkpos.x, chunkpos.y);
 
+						localtilepos_t localtilepos = tilepos_to_localtilepos(tileposf_to_tilepos(player->pos), chunkpos);
+						nk_layout_row_dynamic(nkctx, 0, 1);
+						nk_labelf(nkctx, NK_TEXT_LEFT, "Local Tile Pos: (%i, %i)", localtilepos.x, localtilepos.y);
+
 						tileid_t fg = TILEID_NONE;
 						world_try_get_tile(world, player->pos, true, &fg);
 						tileid_t bg = TILEID_NONE;
