@@ -2,6 +2,7 @@
 #include "constants.h"
 
 #include <SDL3/SDL_assert.h>
+#include <SDL3/SDL_stdinc.h>
 #include <string.h>
 
 #define _IMPL_OP_FUNC(type, suffix, op) \
@@ -29,7 +30,7 @@ uint64_t pos_to_hash(pos_t pos) {
 }
 
 tilepos_t tileposf_to_tilepos(tileposf_t tileposf) {
-	return (tilepos_t){ tileposf.x, tileposf.y };
+	return (tilepos_t){ (int)SDL_floorf(tileposf.x), (int)SDL_floorf(tileposf.y) };
 }
 
 tileposf_t tilepos_to_tileposf(tilepos_t tilepos) {
@@ -38,13 +39,9 @@ tileposf_t tilepos_to_tileposf(tilepos_t tilepos) {
 
 chunkpos_t tilepos_to_chunkpos(tilepos_t tilepos) {
 	chunkpos_t pos = {
-		(float)tilepos.x / CHUNK_SIZE,
-		(float)tilepos.y / CHUNK_SIZE,
+		SDL_floorf((float)tilepos.x / CHUNK_SIZE),
+		SDL_floorf((float)tilepos.y / CHUNK_SIZE),
 	};
-	
-	// Prevent negative tilepos from rounding incorrectly
-	if (tilepos.x < 0) { pos.x--; }
-	if (tilepos.y < 0) { pos.y--; }
 
 	return pos;
 }
@@ -54,17 +51,22 @@ tilepos_t chunkpos_to_tilepos(chunkpos_t pos) {
 }
 
 chunkpos_t tileposf_to_chunkpos(tileposf_t tileposf) {
-	return tilepos_to_chunkpos((tilepos_t){ (int)tileposf.x, (int)tileposf.y }); 
+	return tilepos_to_chunkpos((tilepos_t){ SDL_floorf(tileposf.x), SDL_floorf(tileposf.y) }); 
 }
 
-localtilepos_t tilepos_to_localtilepos(tilepos_t pos, chunkpos_t chunkpos) {
+localtilepos_t tilepos_to_localtilepos(tilepos_t pos) {
+	localtilepos_t result = (localtilepos_t){ pos.x % CHUNK_SIZE, pos.y % CHUNK_SIZE };
 
-	tilepos_t chunk_tilepos = chunkpos_to_tilepos(chunkpos);
+	if (result.x < 0) {
+		result.x = CHUNK_SIZE + result.x;
+	}
 
-	localtilepos_t result = pos_sub(pos, chunk_tilepos);
-	if (pos.x < 0) { result.x--; }
-	if (pos.y < 0) { result.y--; }
+	if (result.y < 0) {
+		result.y = CHUNK_SIZE + result.y;
+	}
+
 	SDL_assert(result.x >= 0 && result.x < CHUNK_SIZE);
 	SDL_assert(result.y >= 0 && result.y < CHUNK_SIZE);
+
 	return result;
 }

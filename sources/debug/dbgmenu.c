@@ -31,11 +31,17 @@ void dbgmenu_render(bool* open, const bool* keyboard_keys, struct nk_context* nk
 					}
 
 					{ // Read-Only Stats
-						chunkpos_t chunkpos = tileposf_to_chunkpos(player->pos);
+						tilepos_t playerpos = tileposf_to_tilepos(player->pos);
 						nk_layout_row_dynamic(nkctx, 0, 1);
-						nk_labelf(nkctx, NK_TEXT_LEFT, "Chunk Pos: (%i, %i)", chunkpos.x, chunkpos.y);
+						nk_labelf(nkctx, NK_TEXT_LEFT, "Tile Pos: (%i, %i)", playerpos.x, playerpos.y);
 
-						localtilepos_t localtilepos = tilepos_to_localtilepos(tileposf_to_tilepos(player->pos), chunkpos);
+						chunkpos_t chunkpos = tileposf_to_chunkpos(player->pos);
+						tilepos_t chunktilepos = chunkpos_to_tilepos(chunkpos);
+						nk_layout_row_dynamic(nkctx, 0, 2);
+						nk_labelf(nkctx, NK_TEXT_LEFT, "Chunk Pos: (%i, %i)", chunkpos.x, chunkpos.y);
+						nk_labelf(nkctx, NK_TEXT_LEFT, "Chunk Tile Pos: (%i, %i)", chunktilepos.x, chunktilepos.y);
+
+						localtilepos_t localtilepos = tilepos_to_localtilepos(tileposf_to_tilepos(player->pos));
 						nk_layout_row_dynamic(nkctx, 0, 1);
 						nk_labelf(nkctx, NK_TEXT_LEFT, "Local Tile Pos: (%i, %i)", localtilepos.x, localtilepos.y);
 

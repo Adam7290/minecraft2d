@@ -201,7 +201,7 @@ bool world_try_get_tile(const world_t* world, tileposf_t pos, bool fg, tileid_t*
 		return false;
 	}
 
-	localtilepos_t localpos = tilepos_to_localtilepos(tileposf_to_tilepos(pos), chunkpos);
+	localtilepos_t localpos = tilepos_to_localtilepos(tileposf_to_tilepos(pos));
 	if (fg == true) {
 		*out = chunk->fg_tiles[localpos.x + localpos.y * CHUNK_SIZE];
 	} else {
