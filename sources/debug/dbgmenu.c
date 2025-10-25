@@ -1,4 +1,5 @@
 #include "dbgmenu.h"
+#include "external/nuklear.h"
 #include "world/pos.h"
 #include "world/tile.h"
 #include "world/world.h"
@@ -17,7 +18,7 @@ void dbgmenu_render(bool* open, const bool* keyboard_keys, struct nk_context* nk
 
 	if (*open == true) {
 		if (nk_begin(nkctx, "Debug Menu", (struct nk_rect){ 0, 0, 500, 500 }, NK_FLAGS) == true) {
-			if (nk_tree_push(nkctx, NK_TREE_TAB, "Player", NK_MINIMIZED)) {
+			if (nk_tree_push(nkctx, NK_TREE_TAB, "Player", NK_MAXIMIZED)) {
 				player_t* player = world->player;
 				if (player != NULL) {
 					{ // Read-Write stats
