@@ -64,7 +64,7 @@ void player_update(player_t* player, const world_t* world, const gametime_t* tim
 	const float margin = 0.1;
 	const float checkdist = 0.001;
 	bool onground; {
-		tileposf_t origin = tileposf_sub(player->pos, player->origin);
+		tileposf_t origin = tileposf_sub(player->pos, tileposf_mul(player->hitbox_size, player->origin));
 		onground = world_is_solid_tile(world, (tileposf_t){ origin.x + margin, origin.y - checkdist }) == true || world_is_solid_tile(world, (tileposf_t){ origin.x + player->hitbox_size.x - margin, origin.y - checkdist }) == true;
 	}
 
