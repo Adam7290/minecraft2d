@@ -1,0 +1,59 @@
+#pragma once
+#include <SDL3/SDL_assert.h>
+#include <SDL3/SDL_log.h>
+#include "util/gametime.h"
+
+struct compheader_t;
+struct entity_t;
+
+enum comptype_t {
+	COMP_NAME,
+	COMP_TRANSFORM,
+	COMP_PLAYER,
+	COMP_COUNT,
+}; typedef unsigned int comptype_t;
+
+typedef struct compdef_t {
+	struct {
+		// Called as soon as component is added to entity
+		void(*init)(struct entity_t* ent, struct compheader_t* comp);
+		// Called as soon as component is removed from entity
+		void(*deinit)(struct entity_t* ent, struct compheader_t* comp);
+		// Deferred frame after init call
+		void(*start)(struct entity_t* ent, struct compheader_t* comp);
+		// Called every frame (BEFORE RENDER CALLS), update values and stuff here, do not render
+		void(*update)(struct entity_t* ent, struct compheader_t* comp, const gametime_t* time);
+		// Called every frame (AFTER UPDATE CALLS), try not to update values here 
+		void(*render)(struct entity_t* ent, struct compheader_t* comp, const gametime_t* time);
+	} vtable;
+	size_t mem_length;
+} compdef_t;
+
+typedef struct compheader_t {
+	struct compheader_t* next;
+	comptype_t type;
+	struct {
+		bool initialized : 1;
+		bool started : 1;
+		bool invisible : 1;
+	} flags;
+} compheader_t;
+
+typedef struct entity_t {
+	// Linked list of components
+	compheader_t* complist;
+} entity_t;
+
+void entity_init(entity_t* entity);
+void entity_deinit(entity_t* entity);
+void entity_update(entity_t* entity, const gametime_t* time);
+// Directly call the render functions on all of the entity's components
+void entity_render(entity_t* entity, const gametime_t* time);
+// Returns NULL if entity doesn't have component
+compheader_t* entity_get_comp(entity_t* entity, comptype_t type);
+// Mallocs a component of the specified type and defers a call to init, returns the component or NULL if unsuccessful
+compheader_t* entity_add_comp(entity_t* entity, comptype_t type);
+// Returns true if component was successfully deleted from entity 
+bool entity_del_comp(entity_t* entity, comptype_t type);
+
+extern const compdef_t* COMPDEFS[COMP_COUNT];

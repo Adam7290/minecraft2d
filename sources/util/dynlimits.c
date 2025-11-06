@@ -2,7 +2,7 @@
 
 #include <SDL3/SDL_assert.h>
 
-bool ADMdynlimits_grow(dynlimits_t* dynlimits, size_t amount) {
+bool dynlimits_grow(dynlimits_t* dynlimits, size_t amount) {
 	SDL_assert(dynlimits != NULL);
 
 	// For readability

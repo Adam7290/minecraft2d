@@ -1,16 +1,17 @@
 .PHONY: clean all
 .SUFFIXES: 
 
-LIBRARIES := sdl3 sdl3-image glew
+PACKAGES := sdl3 sdl3-image glew
 
-CFLAGS := -g -Wall -std=c99 -I./ -I./sources `pkg-config --cflags $(LIBRARIES)`
-LDFLAGS := -lm `pkg-config --libs $(LIBRARIES)`
+CFLAGS := -g -Wall -std=gnu99 -I./ -I./sources -I./external/flecs/distr `pkg-config --cflags $(PACKAGES)`
+LDFLAGS := -lm `pkg-config --libs $(PACKAGES)` 
 
 PROJECT := minecraft2d
 BINARY := ${PROJECT}
 
 SOURCES := \
 	main.c \
+	game.c \
 	libimpls.c \
 	assets.c \
 	util/hash.c \
@@ -21,14 +22,19 @@ SOURCES := \
 	util/spritebatch.c \
 	util/mat.c \
 	util/misc.c \
-	world/world.c \
+	util/inputmgr.c \
+	world/layer.c \
+	world/entity.c \
+	world/chunkmap.c \
 	world/lighting.c \
 	world/pos.c \
-	world/chunkloader.c \
-	world/player.c \
 	worldgen/basic.c \
 	world/tile.c \
-	debug/dbgmenu.c
+	world/comps/name.c \
+	world/comps/transform.c \
+	world/comps/player.c \
+	#world/comps/player.c \
+	#debug/dbgmenu.c
 
 ASSETS := \
 	tiles.png \
@@ -81,4 +87,3 @@ clean:
 	@echo Deleting ${FILES_TO_CLEANUP} ${FOLDERS_TO_CLEANUP}
 	rm -f ${FILES_TO_CLEANUP}
 	rm -rf ${FOLDERS_TO_CLEANUP}
-
