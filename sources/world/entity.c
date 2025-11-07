@@ -94,11 +94,17 @@ compheader_t* entity_get_comp_unwrap(entity_t* ent, comptype_t type) {
 	return comp;
 }
 
-compheader_t* entity_add_comp(entity_t* ent, comptype_t type) {
+compheader_t* entity_add_comp_w(entity_t* ent, comptype_t type, const void* initial_data) {
 	if (entity_get_comp(ent, type) != NULL) { return NULL; }
 
 	const compdef_t* def = COMPDEFS[type];
-	compheader_t* comp = util_malloc_zeros(def->mem_length);
+	compheader_t* comp = malloc(def->mem_length);
+	if (initial_data != NULL) {
+		memcpy(comp, initial_data, def->mem_length);
+	} else {
+		memset(comp, 0, def->mem_length);
+	}
+
 	comp->type = type;
 	if (ent->complist == NULL) {
 		ent->complist = comp;
@@ -108,6 +114,10 @@ compheader_t* entity_add_comp(entity_t* ent, comptype_t type) {
 	}
 
 	return comp;
+}
+
+compheader_t* entity_add_comp(entity_t* ent, comptype_t type) {
+	return entity_add_comp_w(ent, type, NULL);
 }
 
 bool entity_is_comp_dependant(entity_t* ent, comptype_t type) {

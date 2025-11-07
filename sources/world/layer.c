@@ -7,6 +7,7 @@
 #include "util/inputmgr.h"
 #include "constants.h"
 #include "comps/player.h"
+#include "comps/name.h"
 #include <SDL3/SDL_video.h>
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_log.h>
@@ -29,9 +30,13 @@ static void _init(worldlayer_t* layer) {
 	layer->oglobjs.playertex = glutil_create_texture_png(ASSET_PLAYER_PNG_SIZE, ASSET_PLAYER_PNG, GL_NEAREST);
 	_recalc_proj(&layer->proj, g_game->window);
 
-	entity_add_comp(&layer->ent, COMP_NAME);
+	entity_add_comp_w(&layer->ent, COMP_NAME, &(compname_t){
+		.name = "Test",
+	});
 	entity_add_comp(&layer->ent, COMP_TRANSFORM);
-	((compplayer_t*)entity_add_comp(&layer->ent, COMP_PLAYER))->walkspeed = 1;
+	entity_add_comp_w(&layer->ent, COMP_PLAYER, &(compplayer_t){
+		.walkspeed = 8,
+	});
 	entity_init(&layer->ent);
 }
 
@@ -50,7 +55,6 @@ static void _sdlevent(worldlayer_t* world, SDL_Event* ev) {
 }
 
 static void _update(worldlayer_t* layer, const gametime_t* time) {
-	SDL_assert(entity_del_comp(&layer->ent, COMP_NAME) == true);
 	entity_update(&layer->ent, time);
 }
 

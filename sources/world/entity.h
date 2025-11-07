@@ -58,6 +58,7 @@ compheader_t* entity_get_comp(entity_t* entity, comptype_t type);
 compheader_t* entity_get_comp_unwrap(entity_t* ent, comptype_t type);
 // Mallocs a component of the specified type and defers a call to init, returns the component or NULL if unsuccessful
 compheader_t* entity_add_comp(entity_t* entity, comptype_t type);
+compheader_t* entity_add_comp_w(entity_t* ent, comptype_t type, const void* initial_data);
 // Returns true if component was successfully deleted from entity.
 // Component must not be a dependant
 bool entity_del_comp(entity_t* entity, comptype_t type);
