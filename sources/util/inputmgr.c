@@ -1,5 +1,6 @@
 #include "inputmgr.h"
 #include <SDL3/SDL_assert.h>
+#include <SDL3/SDL_log.h>
 
 void inputmgr_update(inputmgr_t* inputmgr) {
 	SDL_assert_always(inputmgr != NULL);

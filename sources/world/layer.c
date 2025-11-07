@@ -4,6 +4,7 @@
 #include "util/mat.h"
 #include "util/spritebatch.h"
 #include "util/glutil.h"
+#include "util/inputmgr.h"
 #include "constants.h"
 #include "comps/player.h"
 #include <SDL3/SDL_video.h>

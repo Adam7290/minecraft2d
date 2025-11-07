@@ -76,11 +76,11 @@ void game_deinit(game_t* game) {
 void game_update(game_t* game) {
 	_GAME_PARANOIA(game);
 
+	gametime_update(&game->time);
 	inputmgr_update(game->inputmgr);
 
 	SDL_Event ev;
 	while (SDL_PollEvent(&ev) == true) {
-		gametime_update(&game->time);
 
 		switch (ev.type) {
 		case SDL_EVENT_QUIT:

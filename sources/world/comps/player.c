@@ -17,10 +17,6 @@ static void _init(entity_t* ent, compplayer_t* player) {
 }
 
 static void _update(entity_t* ent, compplayer_t* player, const gametime_t* time) {
-	char buf[2048];
-	SDL_snprintf(buf, sizeof(buf), "Delta: %f", time->delta);
-	SDL_SetWindowTitle(g_game->window, buf);
-
 	inputmgr_t* inputmgr = g_game->inputmgr;
 	tileposf_t* pos = &player->refs.transform->pos;
 
