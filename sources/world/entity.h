@@ -26,6 +26,9 @@ typedef struct compdef_t {
 		// Called every frame (AFTER UPDATE CALLS), try not to update values here 
 		void(*render)(struct entity_t* ent, struct compheader_t* comp, const gametime_t* time);
 	} vtable;
+
+	struct { size_t count; const comptype_t* ptr; } required_comps;
+
 	size_t mem_length;
 } compdef_t;
 
@@ -51,9 +54,14 @@ void entity_update(entity_t* entity, const gametime_t* time);
 void entity_render(entity_t* entity, const gametime_t* time);
 // Returns NULL if entity doesn't have component
 compheader_t* entity_get_comp(entity_t* entity, comptype_t type);
+// Get component and ASSERT it exists
+compheader_t* entity_get_comp_unwrap(entity_t* ent, comptype_t type);
 // Mallocs a component of the specified type and defers a call to init, returns the component or NULL if unsuccessful
 compheader_t* entity_add_comp(entity_t* entity, comptype_t type);
-// Returns true if component was successfully deleted from entity 
+// Returns true if component was successfully deleted from entity.
+// Component must not be a dependant
 bool entity_del_comp(entity_t* entity, comptype_t type);
+// Returns true if the component is defined in another component's required_comps list
+bool entity_is_comp_dependant(entity_t* ent, comptype_t type);
 
 extern const compdef_t* COMPDEFS[COMP_COUNT];

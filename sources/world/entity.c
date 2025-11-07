@@ -1,4 +1,5 @@
 #include "entity.h"
+#include "util/misc.h"
 #include <stdlib.h>
 
 extern const compdef_t COMPDEF_NAME;
@@ -87,12 +88,17 @@ compheader_t* entity_get_comp(entity_t* ent, comptype_t type) {
 	return NULL;
 }
 
+compheader_t* entity_get_comp_unwrap(entity_t* ent, comptype_t type) {
+	compheader_t* comp = entity_get_comp(ent, type);
+	SDL_assert_always(comp != NULL && "Required component does not exist");
+	return comp;
+}
+
 compheader_t* entity_add_comp(entity_t* ent, comptype_t type) {
 	if (entity_get_comp(ent, type) != NULL) { return NULL; }
 
 	const compdef_t* def = COMPDEFS[type];
-	compheader_t* comp = malloc(def->mem_length);
-	memset(comp, 0, def->mem_length);
+	compheader_t* comp = util_malloc_zeros(def->mem_length);
 	comp->type = type;
 	if (ent->complist == NULL) {
 		ent->complist = comp;
@@ -104,10 +110,31 @@ compheader_t* entity_add_comp(entity_t* ent, comptype_t type) {
 	return comp;
 }
 
+bool entity_is_comp_dependant(entity_t* ent, comptype_t type) {
+	compheader_t* comp = ent->complist;
+	while (comp != NULL) {
+		const compdef_t* def = COMPDEFS[comp->type];
+		if (def->required_comps.count == 0) { goto next; }
+
+		for (int i = 0; i < def->required_comps.count; i++) {
+			if (type == def->required_comps.ptr[i]) {
+				// This component does require our comp
+				return true;
+			}
+		}
+		
+next:
+		comp = comp->next;
+	}
+
+	return false;
+}
+
 bool entity_del_comp(entity_t* ent, comptype_t type) {
+	if (entity_is_comp_dependant(ent, type) == true) { return false; }
+
 	compheader_t* comp = ent->complist;
 	compheader_t* prev = NULL;
-
 	while (comp != NULL) {
 		if (comp->type == type) {
 			if (prev != NULL) {
