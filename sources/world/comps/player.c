@@ -9,56 +9,55 @@
 #include "player.h"
 #include "name.h"
 #include "transform.h"
+#include "humanoid.h"
 
-static void _start(entity_t* ent, compplayer_t* player) {
+static void _start(worldlayer_t* layer, entity_t* ent, compplayer_t* player) {
 	player->compname = (compname_t*)entity_get_comp_unwrap(ent, COMP_NAME);
 	player->comptransform = (comptransform_t*)entity_get_comp_unwrap(ent, COMP_TRANSFORM);
+	player->comphumanoid = (comphumanoid_t*)entity_get_comp_unwrap(ent, COMP_HUMANOID);
 }
 
-static void _update(entity_t* ent, compplayer_t* player, const gametime_t* time) {
+static void _update(worldlayer_t* layer, entity_t* ent, compplayer_t* player, const gametime_t* time) {
 	inputmgr_t* inputmgr = g_game->inputmgr;
-	tileposf_t* pos = &player->comptransform->pos;
+	comptransform_t* transform = player->comptransform;
+	comphumanoid_t* humanoid = player->comphumanoid;
 
+	tileposf_t movement = { 0, 0 };
 	if (inputmgr_key_down(inputmgr, SDL_SCANCODE_W) == true) {
-		pos->y += player->walkspeed * time->delta;
+		movement.y += player->walkspeed;
 	}
 	if (inputmgr_key_down(inputmgr, SDL_SCANCODE_S) == true) {
-		pos->y -= player->walkspeed * time->delta;
+		movement.y -= player->walkspeed;
 	}
 	if (inputmgr_key_down(inputmgr, SDL_SCANCODE_A) == true) {
-		pos->x -= player->walkspeed * time->delta;
+		movement.x -= player->walkspeed;
 	}
 	if (inputmgr_key_down(inputmgr, SDL_SCANCODE_D) == true) {
-		pos->x += player->walkspeed * time->delta;
+		movement.x += player->walkspeed;
 	}
-}
 
-static void _render(entity_t* ent, compplayer_t* player, const gametime_t* time) {
-	worldlayer_t* layer = (worldlayer_t*)g_game->layers[LAYERID_WORLD];
-	spritebatch_t* sb = g_game->spritebatch;
-	spritebatch_begin(sb, &(spritebatch_params_t){
-		.tex = layer->oglobjs.playertex,
-		.mat = layer->proj,
-	}); {
+	transform->pos.x += movement.x * time->delta;
+	transform->pos.y += movement.y * time->delta;
 
-		spritebatch_add(sb, &(sprite_t){
-			.pos = &player->comptransform->pos,
-			.size = &(tileposf_t){ 1, 1 },
-		});
+	if (movement.x > 0) {
+		transform->side = SIDE_RIGHT;
+	} else if (movement.x < 0) {
+		transform->side = SIDE_LEFT;
+	}
 
-	} spritebatch_end(sb);
+	humanoid_update_armswing(humanoid, time, movement.x);
 }
 
 const compdef_t COMPDEF_PLAYER = {
 	.vtable = {
 		.start = (void*)_start,
 		.update = (void*)_update,
-		.render = (void*)_render,
 	},
 	.required_comps = {
 		UTIL_CONSTARR(comptype_t, {
 			COMP_NAME,
-			COMP_TRANSFORM
+			COMP_TRANSFORM,
+			COMP_HUMANOID,
 		}),
 	},
 	.mem_length = sizeof(compplayer_t),

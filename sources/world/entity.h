@@ -3,12 +3,14 @@
 #include <SDL3/SDL_log.h>
 #include "util/gametime.h"
 
+typedef struct worldlayer_t worldlayer_t;
 struct compheader_t;
 struct entity_t;
 
 enum comptype_t {
 	COMP_NAME,
 	COMP_TRANSFORM,
+	COMP_HUMANOID,
 	COMP_PLAYER,
 	COMP_COUNT,
 }; typedef unsigned int comptype_t;
@@ -16,15 +18,15 @@ enum comptype_t {
 typedef struct compdef_t {
 	struct {
 		// Called as soon as component is added to entity
-		void(*init)(struct entity_t* ent, struct compheader_t* comp);
+		void(*init)(struct worldlayer_t* layer, struct entity_t* ent, struct compheader_t* comp);
 		// Called as soon as component is removed from entity
-		void(*deinit)(struct entity_t* ent, struct compheader_t* comp);
+		void(*deinit)(struct worldlayer_t* layer, struct entity_t* ent, struct compheader_t* comp);
 		// Deferred frame after init call
-		void(*start)(struct entity_t* ent, struct compheader_t* comp);
+		void(*start)(struct worldlayer_t* layer, struct entity_t* ent, struct compheader_t* comp);
 		// Called every frame (BEFORE RENDER CALLS), update values and stuff here, do not render
-		void(*update)(struct entity_t* ent, struct compheader_t* comp, const gametime_t* time);
+		void(*update)(struct worldlayer_t* layer, struct entity_t* ent, struct compheader_t* comp, const gametime_t* time);
 		// Called every frame (AFTER UPDATE CALLS), try not to update values here 
-		void(*render)(struct entity_t* ent, struct compheader_t* comp, const gametime_t* time);
+		void(*render)(struct worldlayer_t* layer, struct entity_t* ent, struct compheader_t* comp, const gametime_t* time);
 	} vtable;
 
 	struct { size_t count; const comptype_t* ptr; } required_comps;
@@ -47,11 +49,11 @@ typedef struct entity_t {
 	compheader_t* complist;
 } entity_t;
 
-void entity_init(entity_t* entity);
-void entity_deinit(entity_t* entity);
-void entity_update(entity_t* entity, const gametime_t* time);
+void entity_init(entity_t* entity, worldlayer_t* layer);
+void entity_deinit(entity_t* entity, worldlayer_t* layer);
+void entity_update(entity_t* entity, worldlayer_t* layer, const gametime_t* time);
 // Directly call the render functions on all of the entity's components
-void entity_render(entity_t* entity, const gametime_t* time);
+void entity_render(entity_t* entity, worldlayer_t* layer, const gametime_t* time);
 // Returns NULL if entity doesn't have component
 compheader_t* entity_get_comp(entity_t* entity, comptype_t type);
 // Get component and ASSERT it exists

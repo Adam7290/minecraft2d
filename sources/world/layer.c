@@ -8,6 +8,7 @@
 #include "constants.h"
 #include "comps/player.h"
 #include "comps/name.h"
+#include "comps/humanoid.h"
 #include <SDL3/SDL_video.h>
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_log.h>
@@ -34,14 +35,17 @@ static void _init(worldlayer_t* layer) {
 		.name = "Test",
 	});
 	entity_add_comp(&layer->ent, COMP_TRANSFORM);
+	entity_add_comp_w(&layer->ent, COMP_HUMANOID, &(comphumanoid_t){
+		.skintex = layer->oglobjs.playertex,
+	});
 	entity_add_comp_w(&layer->ent, COMP_PLAYER, &(compplayer_t){
 		.walkspeed = 8,
 	});
-	entity_init(&layer->ent);
+	entity_init(&layer->ent, layer);
 }
 
 static void _deinit(worldlayer_t* layer) {
-	entity_deinit(&layer->ent);
+	entity_deinit(&layer->ent, layer);
 	chunkmap_destroy(&layer->chunkmap);
 
 	glDeleteTextures(1, &layer->oglobjs.playertex);
@@ -55,7 +59,7 @@ static void _sdlevent(worldlayer_t* world, SDL_Event* ev) {
 }
 
 static void _update(worldlayer_t* layer, const gametime_t* time) {
-	entity_update(&layer->ent, time);
+	entity_update(&layer->ent, layer, time);
 }
 
 static void _render_tile(tileid_t tile, spritebatch_t* sb, tilepos_t pos, float light_level, bool bg) {
@@ -118,7 +122,7 @@ static void _render(worldlayer_t* layer, const gametime_t* time) {
 		}
 	} spritebatch_end(sb);
 
-	entity_render(&layer->ent, time);
+	entity_render(&layer->ent, layer, time);
 }
 
 const layerdef_t LAYERDEF_WORLD = (layerdef_t){

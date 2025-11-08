@@ -32,6 +32,7 @@ SOURCES := \
 	world/tile.c \
 	world/comps/name.c \
 	world/comps/transform.c \
+	world/comps/humanoid.c \
 	world/comps/player.c \
 	#world/comps/player.c \
 	#debug/dbgmenu.c

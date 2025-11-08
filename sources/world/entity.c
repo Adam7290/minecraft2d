@@ -1,26 +1,28 @@
 #include "entity.h"
-#include "util/misc.h"
+#include "game.h"
 #include <stdlib.h>
 
 extern const compdef_t COMPDEF_NAME;
 extern const compdef_t COMPDEF_TRANSFORM;
+extern const compdef_t COMPDEF_HUMANOID;
 extern const compdef_t COMPDEF_PLAYER;
 const compdef_t* COMPDEFS[COMP_COUNT] = {
 	[COMP_NAME] = &COMPDEF_NAME,
 	[COMP_TRANSFORM] = &COMPDEF_TRANSFORM,
+	[COMP_HUMANOID] = &COMPDEF_HUMANOID,
 	[COMP_PLAYER] = &COMPDEF_PLAYER,
 };
 
 #define _CALL_VTABLE(callback, ...) if (callback != NULL) { callback(__VA_ARGS__); };
 
-void entity_init(entity_t* ent) {
+void entity_init(entity_t* ent, worldlayer_t* layer) {
 	compheader_t* comp = ent->complist;
 
 	while (comp != NULL) {
 		if (comp->flags.initialized == true) { goto init_next; }
 
 		const compdef_t* def = COMPDEFS[comp->type];
-		_CALL_VTABLE(def->vtable.init, ent, comp);
+		_CALL_VTABLE(def->vtable.init, layer, ent, comp);
 		comp->flags.initialized = true;
 
 init_next:
@@ -28,13 +30,13 @@ init_next:
 	}
 }
 
-void entity_deinit(entity_t* ent) {
+void entity_deinit(entity_t* ent, worldlayer_t* layer) {
 	compheader_t* comp = ent->complist;
 
 	while (comp != NULL) {
 		if (comp->flags.initialized == true) { 
 			const compdef_t* def = COMPDEFS[comp->type];
-			_CALL_VTABLE(def->vtable.deinit, ent, comp);
+			_CALL_VTABLE(def->vtable.deinit, layer, ent, comp);
 		}
 
 		compheader_t* next = comp->next;
@@ -43,7 +45,7 @@ void entity_deinit(entity_t* ent) {
 	}
 }
 
-void entity_update(entity_t* ent, const gametime_t* time) {
+void entity_update(entity_t* ent, worldlayer_t* layer, const gametime_t* time) {
 	compheader_t* comp = ent->complist;
 
 	while (comp != NULL) {
@@ -51,17 +53,17 @@ void entity_update(entity_t* ent, const gametime_t* time) {
 
 		const compdef_t* def = COMPDEFS[comp->type];
 		if (comp->flags.started == false) { 
-			_CALL_VTABLE(def->vtable.start, ent, comp);
+			_CALL_VTABLE(def->vtable.start, layer, ent, comp);
 			comp->flags.started = true;
 		}
-		_CALL_VTABLE(def->vtable.update, ent, comp, time);
+		_CALL_VTABLE(def->vtable.update, layer, ent, comp, time);
 
 update_next:
 		comp = comp->next;
 	}
 }
 
-void entity_render(entity_t* ent, const gametime_t* time) {
+void entity_render(entity_t* ent, worldlayer_t* layer, const gametime_t* time) {
 	compheader_t* comp = ent->complist;
 
 	while (comp != NULL) {
@@ -70,7 +72,7 @@ void entity_render(entity_t* ent, const gametime_t* time) {
 		if (comp->flags.invisible == true) { goto render_next; }
 
 		const compdef_t* def = COMPDEFS[comp->type];
-		_CALL_VTABLE(def->vtable.render, ent, comp, time);
+		_CALL_VTABLE(def->vtable.render, layer, ent, comp, time);
 
 render_next:
 		comp = comp->next;
@@ -152,7 +154,7 @@ bool entity_del_comp(entity_t* ent, comptype_t type) {
 			}
 			
 			const compdef_t* def = COMPDEFS[type];
-			_CALL_VTABLE(def->vtable.deinit, ent, comp);
+			_CALL_VTABLE(def->vtable.deinit, (worldlayer_t*)g_game->layers[LAYERID_WORLD], ent, comp);
 			if (ent->complist == comp) { 
 				ent->complist = comp->next;
 			}
