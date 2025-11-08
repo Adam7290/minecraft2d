@@ -2,12 +2,10 @@
 #include "game.h"
 #include <stdlib.h>
 
-extern const compdef_t COMPDEF_NAME;
 extern const compdef_t COMPDEF_TRANSFORM;
 extern const compdef_t COMPDEF_HUMANOID;
 extern const compdef_t COMPDEF_PLAYER;
 const compdef_t* COMPDEFS[COMP_COUNT] = {
-	[COMP_NAME] = &COMPDEF_NAME,
 	[COMP_TRANSFORM] = &COMPDEF_TRANSFORM,
 	[COMP_HUMANOID] = &COMPDEF_HUMANOID,
 	[COMP_PLAYER] = &COMPDEF_PLAYER,

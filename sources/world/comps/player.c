@@ -7,12 +7,10 @@
 #include "world/layer.h"
 #include "game.h"
 #include "player.h"
-#include "name.h"
 #include "transform.h"
 #include "humanoid.h"
 
 static void _start(worldlayer_t* layer, entity_t* ent, compplayer_t* player) {
-	player->compname = (compname_t*)entity_get_comp_unwrap(ent, COMP_NAME);
 	player->comptransform = (comptransform_t*)entity_get_comp_unwrap(ent, COMP_TRANSFORM);
 	player->comphumanoid = (comphumanoid_t*)entity_get_comp_unwrap(ent, COMP_HUMANOID);
 }
@@ -55,7 +53,6 @@ const compdef_t COMPDEF_PLAYER = {
 	},
 	.required_comps = {
 		UTIL_CONSTARR(comptype_t, {
-			COMP_NAME,
 			COMP_TRANSFORM,
 			COMP_HUMANOID,
 		}),

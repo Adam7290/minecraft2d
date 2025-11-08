@@ -8,7 +8,6 @@ struct compheader_t;
 struct entity_t;
 
 enum comptype_t {
-	COMP_NAME,
 	COMP_TRANSFORM,
 	COMP_HUMANOID,
 	COMP_PLAYER,
@@ -47,6 +46,7 @@ typedef struct compheader_t {
 typedef struct entity_t {
 	// Linked list of components
 	compheader_t* complist;
+	char* name;
 } entity_t;
 
 void entity_init(entity_t* entity, worldlayer_t* layer);
