@@ -3,6 +3,7 @@
 #include "util/spritebatch.h"
 #include "transform.h"
 #include "game.h"
+#include "world/entity.h"
 #include "world/layer.h"
 
 typedef struct humanoid_sprite_rects_t {
@@ -35,8 +36,8 @@ static const humanoid_sprite_rects_t HUMANOID_SPRITE_RECTS = {
 	},
 };
 
-static void _start(worldlayer_t* layer, entity_t* ent, comphumanoid_t* humanoid) {
-	humanoid->comptransform = (comptransform_t*)entity_get_comp_unwrap(ent, COMP_TRANSFORM);
+static void _start(entitypool_t* pool, entityid_t id, comphumanoid_t* humanoid) {
+	humanoid->comptransform = entitypool_get_comp_unwrap(pool, id, COMP_TRANSFORM);
 }
 
 void humanoid_update_armswing(comphumanoid_t* humanoid, const gametime_t* time, float walkamount) {
@@ -52,9 +53,10 @@ void humanoid_update_armswing(comphumanoid_t* humanoid, const gametime_t* time, 
 	}
 }
 
-static void _render(worldlayer_t* layer, entity_t* ent, comphumanoid_t* humanoid, const gametime_t* time) {
+static void _render(entitypool_t* pool, entityid_t id, comphumanoid_t* humanoid, const gametime_t* time) {
 	const comptransform_t* transform = humanoid->comptransform;
 	spritebatch_t* sb = g_game->spritebatch;
+	worldlayer_t* layer = pool->layer;
 
 	spritebatch_begin(sb, &(spritebatch_params_t){
 		.mat = layer->proj,

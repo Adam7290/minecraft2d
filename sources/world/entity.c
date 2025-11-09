@@ -1,5 +1,7 @@
 #include "entity.h"
 #include "game.h"
+#include "util/misc.h"
+#include <SDL3/SDL_log.h>
 #include <stdlib.h>
 
 extern const compdef_t COMPDEF_TRANSFORM;
@@ -12,157 +14,252 @@ const compdef_t* COMPDEFS[COMP_COUNT] = {
 };
 
 #define _CALL_VTABLE(callback, ...) if (callback != NULL) { callback(__VA_ARGS__); };
+#define _ENTITYPOOL_PARANOIA(pool) \
+	SDL_assert_paranoid(pool->count <= pool->max);
 
-void entity_init(entity_t* ent, worldlayer_t* layer) {
-	compheader_t* comp = ent->complist;
+#define _ENTITYID_PARANOIA(pool, id) \
+	SDL_assert_paranoid(id.index <= pool->max);
 
-	while (comp != NULL) {
-		if (comp->flags.initialized == true) { goto init_next; }
+void entitypool_init(entitypool_t* pool, size_t max_ents, struct worldlayer_t* layer) {
+	SDL_assert_always(pool != NULL);
 
-		const compdef_t* def = COMPDEFS[comp->type];
-		_CALL_VTABLE(def->vtable.init, layer, ent, comp);
-		comp->flags.initialized = true;
+	pool->layer = layer;
+	pool->max = max_ents;
+	pool->count = 0;
+	pool->metas = util_malloc_zeros(max_ents * sizeof(entitymeta_t));
 
-init_next:
-		comp = comp->next;
+	// Allocate space for sizeof(component) * max_ents
+	for (int i = 0; i < COMP_COUNT; i++) {
+		const compdef_t* def = COMPDEFS[i];
+		pool->comps[i] = util_malloc_zeros(def->mem_length * max_ents);
+	}
+
+	_ENTITYPOOL_PARANOIA(pool);
+}
+
+void entitypool_deinit(entitypool_t* pool) {
+	_ENTITYPOOL_PARANOIA(pool);
+
+	for (int i = 0; i < pool->max; i++) {
+		entitymeta_t* meta = &pool->metas[i];
+		if (meta->alive == false) { continue; }
+
+		entitypool_destroy(pool, (entityid_t){
+			.version = meta->version,
+			.index = i,
+		});
+	}
+
+	free(pool->metas);
+	for (int i = 0; i < COMP_COUNT; i++) {
+		free(pool->comps[i]);
 	}
 }
 
-void entity_deinit(entity_t* ent, worldlayer_t* layer) {
-	compheader_t* comp = ent->complist;
-
-	while (comp != NULL) {
-		if (comp->flags.initialized == true) { 
-			const compdef_t* def = COMPDEFS[comp->type];
-			_CALL_VTABLE(def->vtable.deinit, layer, ent, comp);
+entityid_t entitypool_create(entitypool_t* pool, char* name) {
+	_ENTITYPOOL_PARANOIA(pool);
+	SDL_assert_always(pool->count + 1 <= pool->max && "Out of space in entity pool.");
+	
+	// Find the first free entity in pool and increment version to invalidate all ids
+	int index = -1;
+	entitymeta_t* meta = NULL;
+	for (unsigned int i = 0; i < pool->max; i++) {
+		meta = &pool->metas[i];
+		if (meta->alive == false) {
+			index = i;
+			break;
 		}
-
-		compheader_t* next = comp->next;
-		free(comp);
-		comp = next;
 	}
+	SDL_assert_always(index != -1 && "Mismatch between entity count and actual free space in pool.");
+
+	meta->version++;
+	meta->alive = true;
+	meta->name = name;
+
+	return (entityid_t){
+		.version = meta->version,
+		.index = index,
+	};
 }
 
-void entity_update(entity_t* ent, worldlayer_t* layer, const gametime_t* time) {
-	compheader_t* comp = ent->complist;
+void entitypool_destroy(entitypool_t* pool, entityid_t id) {
+	_ENTITYPOOL_PARANOIA(pool);
+	_ENTITYID_PARANOIA(pool, id);
+	SDL_assert_always(entitypool_is_valid(pool, id) == true);
 
-	while (comp != NULL) {
-		if (comp->flags.initialized == false) { goto update_next; }
+	entitymeta_t* meta = &pool->metas[id.index];
 
-		const compdef_t* def = COMPDEFS[comp->type];
-		if (comp->flags.started == false) { 
-			_CALL_VTABLE(def->vtable.start, layer, ent, comp);
-			comp->flags.started = true;
+	for (int i = 0; i < COMP_COUNT; i++) {
+		if (meta->active_comps[i] == false) { continue; }
+
+		const compdef_t* def = COMPDEFS[i];
+		void* comp = entitypool_get_comp_unwrap(pool, id, i);
+		_CALL_VTABLE(def->vtable.deinit, pool, id, comp);
+	}
+
+	meta->alive = false;
+}
+
+bool entitypool_is_valid(entitypool_t* pool, entityid_t id) {
+	_ENTITYPOOL_PARANOIA(pool);
+	_ENTITYID_PARANOIA(pool, id);
+
+	const entitymeta_t* meta = &pool->metas[id.index];
+	return meta->alive == true && meta->version == id.version;
+}
+
+void entitypool_update(entitypool_t* pool, const gametime_t* time) {
+	_ENTITYPOOL_PARANOIA(pool);
+
+	for (int i = 0; i < pool->max; i++) {
+		const entitymeta_t* meta = &pool->metas[i];
+		if (meta->alive == false) { continue; }
+
+		entityid_t id = {
+			.version = meta->version,
+			.index = i,
+		};
+		for (int j = 0; j < COMP_COUNT; j++) {
+			compheader_t* comp = entitypool_get_comp(pool, id, j);
+			if (comp == NULL) { continue; }
+
+			const compdef_t* def = COMPDEFS[j];
+			if (comp->flags.started == false) {
+				_CALL_VTABLE(def->vtable.start, pool, id, comp);
+				comp->flags.started = true;
+			}
+
+			_CALL_VTABLE(def->vtable.update, pool, id, comp, time);
 		}
-		_CALL_VTABLE(def->vtable.update, layer, ent, comp, time);
-
-update_next:
-		comp = comp->next;
 	}
 }
 
-void entity_render(entity_t* ent, worldlayer_t* layer, const gametime_t* time) {
-	compheader_t* comp = ent->complist;
+void entitypool_render(entitypool_t* pool, const gametime_t* time) {
+	_ENTITYPOOL_PARANOIA(pool);
 
-	while (comp != NULL) {
-		if (comp->flags.initialized == false) { goto render_next; }
-		if (comp->flags.started == false) { goto render_next; }
-		if (comp->flags.invisible == true) { goto render_next; }
+	for (int i = 0; i < pool->max; i++) {
+		const entitymeta_t* meta = &pool->metas[i];
+		if (meta->alive == false) { continue; }
 
-		const compdef_t* def = COMPDEFS[comp->type];
-		_CALL_VTABLE(def->vtable.render, layer, ent, comp, time);
+		entityid_t id = {
+			.version = meta->version,
+			.index = i,
+		};
+		for (int j = 0; j < COMP_COUNT; j++) {
+			compheader_t* comp = entitypool_get_comp(pool, id, j);
+			if (comp == NULL) { continue; }
 
-render_next:
-		comp = comp->next;
-	}
-}
+			const compdef_t* def = COMPDEFS[j];
+			if (comp->flags.started == false) { continue; }
+			if (comp->flags.invisible == true) { continue; }
 
-compheader_t* entity_get_comp(entity_t* ent, comptype_t type) {
-	compheader_t* comp = ent->complist;
-	while (comp != NULL) {
-		if (comp->type == type) {
-			return comp;
+			_CALL_VTABLE(def->vtable.render, pool, id, comp, time);
 		}
-		comp = comp->next;
 	}
-	return NULL;
 }
 
-compheader_t* entity_get_comp_unwrap(entity_t* ent, comptype_t type) {
-	compheader_t* comp = entity_get_comp(ent, type);
-	SDL_assert_always(comp != NULL && "Required component does not exist");
+void* entitypool_get_comp(entitypool_t* pool, entityid_t id, comptype_t type) {
+	_ENTITYPOOL_PARANOIA(pool);
+	_ENTITYID_PARANOIA(pool, id);
+
+	if (entitypool_is_valid(pool, id) == false) {
+		return NULL;
+	}
+
+	const compdef_t* def = COMPDEFS[type];
+	const entitymeta_t* meta = &pool->metas[id.index];
+	if (meta->active_comps[type] == false) { return NULL; }
+
+	
+	return (void*)((size_t)pool->comps[type] + (id.index * def->mem_length));
+}
+
+void* entitypool_get_comp_unwrap(entitypool_t* pool, entityid_t id, comptype_t type) {
+	void* comp = entitypool_get_comp(pool, id, type);
+	SDL_assert_always(comp != NULL);
 	return comp;
 }
 
-compheader_t* entity_add_comp_w(entity_t* ent, comptype_t type, const void* initial_data) {
-	if (entity_get_comp(ent, type) != NULL) { return NULL; }
+void* entitypool_add_comp(entitypool_t* pool, entityid_t id, comptype_t type, const void* initial_data) {
+	_ENTITYPOOL_PARANOIA(pool);
+	_ENTITYID_PARANOIA(pool, id);
+	SDL_assert_always(entitypool_is_valid(pool, id) == true);
 
+	// If we already have the component we just return NULL
 	const compdef_t* def = COMPDEFS[type];
-	compheader_t* comp = malloc(def->mem_length);
+	entitymeta_t* meta = &pool->metas[id.index];
+	if (meta->active_comps[type] == true) {
+		return NULL;
+	}
+
+	// Copy any initial data or zero out component memory
+	void* comp = (void*)((size_t)pool->comps[type] + (id.index * def->mem_length));
 	if (initial_data != NULL) {
 		memcpy(comp, initial_data, def->mem_length);
 	} else {
 		memset(comp, 0, def->mem_length);
 	}
 
-	comp->type = type;
-	if (ent->complist == NULL) {
-		ent->complist = comp;
-	} else {
-		comp->next = ent->complist;
-		ent->complist = comp;
+	// Add any required components
+	for (int i = 0; i < def->required_comps.count; i++) {
+		entitypool_add_comp(pool, id, def->required_comps.ptr[i], NULL);
 	}
+
+	meta->active_comps[type] = true;
+	_CALL_VTABLE(def->vtable.init, pool, id, comp);
 
 	return comp;
 }
 
-compheader_t* entity_add_comp(entity_t* ent, comptype_t type) {
-	return entity_add_comp_w(ent, type, NULL);
+bool entitypool_del_comp(entitypool_t* pool, entityid_t id, comptype_t type) {
+	_ENTITYPOOL_PARANOIA(pool);
+	_ENTITYID_PARANOIA(pool, id);
+	SDL_assert_always(entitypool_is_valid(pool, id) == true);
+
+	const compdef_t* def = COMPDEFS[type];
+	entitymeta_t* meta = &pool->metas[id.index];
+
+	// Entity does not have component, return false
+	if (meta->active_comps[type] == false) { return false; }
+
+	// Check component isn't a dependant
+	if (entitypool_is_comp_dependant(pool, id, type) == true) { return false; }
+
+	void* comp = entitypool_get_comp_unwrap(pool, id, type);
+	_CALL_VTABLE(def->vtable.deinit, pool, id, comp);
+	meta->active_comps[type] = false;
+	return true;
 }
 
-bool entity_is_comp_dependant(entity_t* ent, comptype_t type) {
-	compheader_t* comp = ent->complist;
-	while (comp != NULL) {
-		const compdef_t* def = COMPDEFS[comp->type];
-		if (def->required_comps.count == 0) { goto next; }
+bool entitypool_is_comp_dependant(entitypool_t* pool, entityid_t id, comptype_t type) {
+	_ENTITYPOOL_PARANOIA(pool);
+	_ENTITYID_PARANOIA(pool, id);
+	SDL_assert_always(entitypool_is_valid(pool, id) == true);
 
-		for (int i = 0; i < def->required_comps.count; i++) {
-			if (type == def->required_comps.ptr[i]) {
-				// This component does require our comp
+	const entitymeta_t* meta = &pool->metas[id.index];
+
+	for (int i = 0; i < COMP_COUNT; i++) {
+		// Check that entity has comp
+		if (meta->active_comps[i] == false) { continue; }
+
+		// Component cannot require its self
+		if (i == type) { continue; }
+
+		const compdef_t* def = COMPDEFS[i];
+		for (int j = 0; j < def->required_comps.count; j++) {
+			if (def->required_comps.ptr[j] == type) {
 				return true;
 			}
 		}
-		
-next:
-		comp = comp->next;
 	}
 
 	return false;
 }
 
-bool entity_del_comp(entity_t* ent, comptype_t type) {
-	if (entity_is_comp_dependant(ent, type) == true) { return false; }
+char* entitypool_get_name(entitypool_t* pool, entityid_t id) {
+	_ENTITYPOOL_PARANOIA(pool);
+	_ENTITYID_PARANOIA(pool, id);
+	SDL_assert_always(entitypool_is_valid(pool, id) == true);
 
-	compheader_t* comp = ent->complist;
-	compheader_t* prev = NULL;
-	while (comp != NULL) {
-		if (comp->type == type) {
-			if (prev != NULL) {
-				prev->next = comp->next;
-			}
-			
-			const compdef_t* def = COMPDEFS[type];
-			_CALL_VTABLE(def->vtable.deinit, (worldlayer_t*)g_game->layers[LAYERID_WORLD], ent, comp);
-			if (ent->complist == comp) { 
-				ent->complist = comp->next;
-			}
-			free(comp);
-			return true;
-		}
-
-		prev = comp;
-		comp = comp->next;
-	}
-
-	return false;
+	return pool->metas[id.index].name;
 }

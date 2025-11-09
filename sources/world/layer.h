@@ -9,7 +9,7 @@ typedef struct worldlayer_t {
 	layerheader_t layerheader;
 	mat_t proj;
 	chunkmap_t chunkmap;
-	entity_t ent;
+	entitypool_t pool;
 
 	struct {
 		unsigned int tilestex;

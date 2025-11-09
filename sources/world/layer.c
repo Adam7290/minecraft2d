@@ -30,19 +30,25 @@ static void _init(worldlayer_t* layer) {
 	layer->oglobjs.playertex = glutil_create_texture_png(ASSET_PLAYER_PNG_SIZE, ASSET_PLAYER_PNG, GL_NEAREST);
 	_recalc_proj(&layer->proj, g_game->window);
 
-	layer->ent.name = "Local Player";
-	entity_add_comp(&layer->ent, COMP_TRANSFORM);
-	entity_add_comp_w(&layer->ent, COMP_HUMANOID, &(comphumanoid_t){
-		.skintex = layer->oglobjs.playertex,
-	});
-	entity_add_comp_w(&layer->ent, COMP_PLAYER, &(compplayer_t){
+	entitypool_init(&layer->pool, 1024, layer);
+	
+	entitypool_t* pool = &layer->pool;
+	entityid_t ent = entitypool_create(pool, "Local Player");
+	entitypool_add_comp(pool, ent, COMP_PLAYER, &(compplayer_t){
 		.walkspeed = 8,
 	});
-	entity_init(&layer->ent, layer);
+
+	entityid_t ent2 = entitypool_create(pool, "Second Local Player");
+	entitypool_add_comp(pool, ent2, COMP_TRANSFORM, &(comptransform_t){
+		.pos = { 2, 2 }
+	});
+	entitypool_add_comp(pool, ent2, COMP_PLAYER, &(compplayer_t){
+		.walkspeed = 16,
+	});
 }
 
 static void _deinit(worldlayer_t* layer) {
-	entity_deinit(&layer->ent, layer);
+	entitypool_deinit(&layer->pool);
 	chunkmap_destroy(&layer->chunkmap);
 
 	glDeleteTextures(1, &layer->oglobjs.playertex);
@@ -56,7 +62,7 @@ static void _sdlevent(worldlayer_t* world, SDL_Event* ev) {
 }
 
 static void _update(worldlayer_t* layer, const gametime_t* time) {
-	entity_update(&layer->ent, layer, time);
+	entitypool_update(&layer->pool, time);
 }
 
 static void _render_tile(tileid_t tile, spritebatch_t* sb, tilepos_t pos, float light_level, bool bg) {
@@ -119,7 +125,7 @@ static void _render(worldlayer_t* layer, const gametime_t* time) {
 		}
 	} spritebatch_end(sb);
 
-	entity_render(&layer->ent, layer, time);
+	entitypool_render(&layer->pool, time);
 }
 
 const layerdef_t LAYERDEF_WORLD = (layerdef_t){
